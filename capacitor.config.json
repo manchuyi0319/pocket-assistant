@@ -1,0 +1,8 @@
+{
+  "appId": "cn.jeff.assistant",
+  "appName": "AI私人助理",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

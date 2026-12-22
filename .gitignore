@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# android build outputs (also covered by android/.gitignore)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# local
+*.log
+.DS_Store
+Thumbs.db
+dist/

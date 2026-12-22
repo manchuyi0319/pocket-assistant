@@ -1,0 +1,1946 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#F1E7D3">
+<title>AI私人助理</title>
+<style>
+:root{
+  --paper:#F1E7D3; --surf:#FBF6E9; --ink:#2B261F; --muted:#7D7260; --line:#D8CBB1; --line-soft:#E6DCC7;
+  --accent:#2C4666; --accent-soft:#DEE5EC;
+  --seal:#A23A2B; --seal-soft:#F2DDD3;
+  --warn:#A23A2B; --warn-soft:#F2DDD3; --ok:#4B6A44; --soft:#ECE3CF;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background-color:var(--paper);
+  background-image:radial-gradient(120% 70% at 50% 0%,rgba(255,252,244,.6),rgba(255,252,244,0) 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.2 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 18px 9px;background:linear-gradient(rgba(241,231,211,.97) 78%,rgba(241,231,211,0))}
+header.top::after{content:"";position:absolute;left:18px;right:18px;bottom:2px;height:1px;background:linear-gradient(90deg,rgba(120,95,55,.3),rgba(120,95,55,0) 82%)}
+.brand{display:flex;align-items:center;gap:9px}
+.brand .mark{width:32px;height:32px;border-radius:8px;background:#fff;border:1px solid var(--line);object-fit:contain;padding:1px;box-shadow:0 1px 2px rgba(80,60,30,.14)}
+.brand h1{font-family:var(--serif);font-size:19px;margin:0;font-weight:800;letter-spacing:3px;color:var(--ink)}
+.brand .seal{width:20px;height:20px;border-radius:3px;background:var(--seal);color:#FBF3E4;font-family:var(--serif);font-size:11px;font-weight:700;display:grid;place-items:center;transform:rotate(2deg);box-shadow:inset 0 0 0 1px rgba(255,240,225,.35);margin-left:-2px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:transparent;border:none;color:var(--ink)}
+.hero{padding:6px 20px 2px}
+.hero-date{font-family:var(--serif);font-size:28px;font-weight:800;letter-spacing:1px;line-height:1.3}
+.hero-date span{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--muted);margin-left:8px;letter-spacing:0}
+.hero-line{font-size:13px;color:var(--muted);margin-top:3px}
+.dock{position:relative;margin:14px 16px 0;background:linear-gradient(180deg,#FCF8EE,#F8F1E1);border:1px solid var(--line);border-radius:12px;padding:22px 16px 18px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 12px 26px -20px rgba(70,50,20,.5)}
+.dock::before{content:"";position:absolute;inset:5px;border:1px solid rgba(160,130,80,.18);border-radius:8px;pointer-events:none}
+.mic{position:relative;width:116px;height:116px;border-radius:50%;border:none;background:radial-gradient(circle at 32% 26%,#C2503D,var(--seal) 62%,#872A1E);color:#FBF1E0;display:grid;place-items:center;margin:4px auto 0;box-shadow:0 0 0 4px var(--surf),0 0 0 5px rgba(162,58,43,.34),0 14px 24px -12px rgba(120,45,32,.55),inset 0 1px 0 rgba(255,235,215,.35);transition:transform .12s ease,background .25s ease,box-shadow .25s ease;padding:0}
+.mic:active{transform:scale(.96)}
+.mic:disabled{opacity:.75}
+.mic.rec{background:radial-gradient(circle at 32% 26%,#4A4034,#2B261F 70%);box-shadow:0 0 0 4px var(--surf),0 0 0 5px rgba(43,38,31,.35),0 14px 24px -12px rgba(0,0,0,.5)}
+.mic.rec::before,.mic.rec::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(162,58,43,.5);animation:ring 1.6s ease-out infinite}
+.mic.rec::after{animation-delay:.8s}
+@keyframes ring{0%{transform:scale(.96);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.mic.busy::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2.5px solid rgba(44,70,102,.22);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mic-tip{margin-top:16px;font-size:13.5px;color:var(--muted);min-height:20px;letter-spacing:.3px}
+.mic-alt{margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:relative}
+.ghost-btn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:7px 14px;font-size:13px}
+.talk-box{margin-top:14px;text-align:left;position:relative}
+.talk-box textarea{width:100%;min-height:118px;border-radius:8px;border:1px solid var(--line);background:#FBF8F0;padding:12px 14px;line-height:1.7;resize:vertical;outline:none}
+.talk-box textarea:focus{border-color:var(--accent)}
+.talk-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+.ctx-bar{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--seal);background:var(--seal-soft);border-radius:6px;padding:6px 10px;margin-bottom:8px}
+.ctx-bar button{margin-left:auto;border:none;background:none;color:var(--seal);font-size:16px;line-height:1;padding:0 2px}
+.err-line{color:var(--warn);font-size:12.5px;margin-top:8px;text-align:left;line-height:1.55}
+.primary{background:var(--accent);color:#FBF6E9;border:none;border-radius:8px;padding:10px 18px;font-size:15px;font-weight:600;letter-spacing:1px}
+.primary:disabled{opacity:.55}
+.primary.wide{width:100%;padding:14px}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:11px 12px;font-size:14px;flex:1}
+.link-btn{background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px 2px;display:inline-block}
+.setup{margin:12px 16px 0;background:var(--warn-soft);border:1px solid #E2C2B2;border-radius:8px;padding:11px 14px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:#7a2c1f}
+.setup button{margin-left:auto;flex:none;background:#FBF6E9;border:1px solid #DDB5A2;color:#7a2c1f;border-radius:6px;padding:6px 12px;font-size:13px}
+.upd{display:block;width:calc(100% - 32px);margin:12px 16px 0;text-align:left;background:var(--accent-soft);border:1px solid #C3CFDB;color:var(--accent);border-radius:8px;padding:11px 14px;font-size:13.5px;font-weight:650}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;margin:22px 20px 10px}
+.sec-head h2{font-family:var(--serif);font-size:16.5px;font-weight:800;margin:0;letter-spacing:1.5px;display:flex;align-items:center}
+.sec-head h2::before{content:"";display:inline-block;width:4px;height:15px;background:var(--seal);border-radius:1px;margin-right:8px}
+.sec-head .side{font-size:12.5px;color:var(--muted)}
+.list{padding:0 16px}
+.card{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px -16px rgba(70,50,20,.55)}
+.item[data-act]{cursor:pointer}
+.item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:4px;background:var(--soft);color:#4a4335;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.ent{background:var(--seal-soft);color:var(--seal);font-weight:650;font-size:12.5px}
+.meta{font-size:12px;color:var(--muted);flex:none}
+.item-title{font-family:var(--serif);font-size:16.5px;font-weight:700;line-height:1.5;margin:2px 0 5px}
+.points{margin:0;padding-left:17px;color:#463f33;font-size:13.5px;line-height:1.7}
+.points li{margin:0 0 1px}
+.points li::marker{color:var(--seal)}
+.more{font-size:12px;color:var(--muted);margin-top:3px}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:28px 14px;line-height:1.8}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 4px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:none;padding:6px 13px;border-radius:6px;border:1px solid var(--line);background:transparent;font-size:13px;color:#5d5545}
+.fchip.on{background:var(--ink);color:#FBF3E4;border-color:var(--ink)}
+.search-wrap{padding:4px 16px 10px}
+.search{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--surf);padding:11px 14px;outline:none}
+.search:focus{border-color:var(--accent)}
+.task{display:flex;gap:11px;align-items:flex-start;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:12px 13px;margin-bottom:9px;box-shadow:0 8px 18px -16px rgba(70,50,20,.5)}
+.check{width:24px;height:24px;border-radius:50%;border:1.8px solid #B9AB8E;background:transparent;flex:none;margin-top:1px;display:grid;place-items:center;padding:0;color:transparent}
+.task.done .check{background:var(--ok);border-color:var(--ok);color:#FBF6E9}
+.task.done .task-title{text-decoration:line-through;color:var(--muted)}
+.task-main{flex:1;min-width:0}
+.task-title{font-size:15px;font-weight:600;line-height:1.5;word-break:break-word}
+.task-meta{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.pill{padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.out{background:var(--warn-soft);color:#8d3223}
+.pill.me{background:var(--soft);color:#5a5344}
+.due{font-size:12px;white-space:nowrap}
+.due.over{color:var(--warn);font-weight:700}
+.due.today{color:var(--seal);font-weight:700}
+.due.soon{color:var(--muted)}
+.due.later{color:var(--muted)}
+.grp{margin:16px 20px 8px;font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.6px}
+.grp.red{color:var(--warn)}
+.ent-row{display:flex;align-items:center;gap:12px;padding:12px 6px;border-bottom:1px solid var(--line-soft)}
+.ent-row[data-act]{cursor:pointer}
+.ent-avatar{width:42px;height:42px;border-radius:8px;background:var(--soft);border:1px solid var(--line);color:#4d4536;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:18px;flex:none}
+.ent-main{flex:1;min-width:0}
+.ent-name{font-size:15.5px;font-weight:650;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kind{font-size:11px;font-weight:600;color:#75694f;background:var(--soft);border-radius:4px;padding:1px 6px}
+.ent-sub{font-size:12.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent-side{margin-left:auto;text-align:right;font-size:11.5px;color:var(--muted);line-height:1.55;flex:none}
+.ent-side b{color:var(--ink);font-size:13px}
+.detail-head{padding:6px 16px 0}
+.back-row{display:flex;align-items:center;justify-content:space-between;padding:2px 16px 6px}
+.back-btn{border:none;background:none;color:var(--accent);font-size:14.5px;display:flex;align-items:center;gap:3px;padding:6px 0}
+.detail-card{margin:6px 16px 0;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 22px -18px rgba(70,50,20,.55)}
+.detail-top{display:flex;align-items:center;gap:12px}
+.detail-name{font-family:var(--serif);font-size:20px;font-weight:800;line-height:1.35;letter-spacing:1px}
+.detail-role{font-size:13px;color:var(--muted);margin-top:2px}
+.detail-note{font-size:13.5px;color:#463f33;line-height:1.75;margin-top:10px;white-space:pre-wrap;background:#F6EFDF;border-radius:6px;padding:10px 12px}
+.detail-acts{display:flex;gap:8px;margin-top:12px}
+.detail-acts button{flex:1;border-radius:8px;padding:10px 6px;font-size:13.5px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.detail-acts button.solid{background:var(--accent);border-color:var(--accent);color:#FBF6E9;font-weight:600}
+.sum-card{margin:0 16px 12px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px 15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 18px -16px rgba(70,50,20,.5)}
+.sum-card h3{font-family:var(--serif);margin:0 0 8px;font-size:15px;font-weight:800;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center}
+.sum-text{white-space:pre-wrap;font-size:13.5px;line-height:1.8;color:#3d372c;margin:0}
+.mini-btn{border:1px solid var(--line);background:#FBF8F0;border-radius:6px;padding:4px 11px;font-size:12px;color:var(--accent);font-weight:600;font-family:var(--sans);letter-spacing:0}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(248,241,226,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tab{position:relative;background:none;border:none;padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#8a7e69;font-size:11px;letter-spacing:1px}
+.tab .t-ic{width:46px;height:28px;display:grid;place-items:center;border-radius:6px;transition:background .15s}
+.tab.on{color:var(--seal);font-weight:700}
+.tab.on .t-ic{background:var(--seal-soft)}
+.tab .badge{position:absolute;top:4px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--seal);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.mask{position:fixed;inset:0;z-index:50;background:rgba(30,22,10,.46);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease;border-top:1px solid var(--line);background-image:linear-gradient(rgba(255,252,244,.5),rgba(255,252,244,0) 160px)}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet h2{font-family:var(--serif);font-size:19px;font-weight:800;letter-spacing:1.5px;margin:0 0 4px}
+.sheet-bar{display:flex;justify-content:flex-end;margin:-6px -6px 0 0}
+.sheet-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:#5d5545;font-size:20px;line-height:1;display:grid;place-items:center;padding:0}
+.sheet .hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin:4px 0}
+.sheet label{display:block;font-size:12.5px;color:var(--muted);margin:13px 0 6px}
+.sheet input,.sheet select,.sheet textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#FBF8F0;outline:none}
+.sheet input:focus,.sheet textarea:focus,.sheet select:focus{border-color:var(--accent)}
+.sheet textarea{min-height:96px;line-height:1.7;resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;min-width:0}
+.row button{flex:none}
+.sheet-actions{display:flex;gap:10px;margin-top:14px}
+.sheet-actions button{flex:1}
+.sec-title{font-family:var(--serif);font-size:13px;font-weight:800;color:#6f6450;margin:20px 0 8px;letter-spacing:2px;display:flex;align-items:center;gap:7px}
+.sec-title::before{content:"";width:4px;height:12px;background:var(--seal);border-radius:1px}
+hr.sep{border:none;border-top:1px solid var(--line);margin:18px 0 0}
+.danger-text{color:var(--warn);background:none;border:none;font-size:13px;margin-top:16px;width:100%;text-align:center;padding:8px;text-decoration:underline}
+.banner{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:8px 12px;font-size:13px;margin:10px 0;line-height:1.65}
+.banner.warn{background:var(--warn-soft);color:#7a2c1f}
+.confirm-box{background:#F6EFDF;border:1px solid var(--line-soft);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.7;color:#3d372c;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);z-index:80;background:rgba(43,38,31,.93);color:#FBF3E4;font-size:13.5px;padding:10px 16px;border-radius:8px;max-width:86vw;text-align:center;line-height:1.55}
+.small{font-size:12.5px;color:var(--muted)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line-soft);font-size:14px}
+.set-row:last-of-type{border-bottom:none}
+.set-row .sv{font-size:12.5px;color:var(--muted)}
+.set-row button{flex:none;background:#FBF8F0;border:1px solid var(--line);color:var(--accent);border-radius:6px;padding:6px 11px;font-size:12.5px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-row button{flex:1;min-width:96px;background:#FBF8F0;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 8px;font-size:13.5px}
+/* 说明书 */
+.man-sec{border:1px solid var(--line);background:var(--surf);border-radius:8px;margin-bottom:8px;padding:0 12px}
+.man-sec summary{font-family:var(--serif);font-weight:800;font-size:14.5px;letter-spacing:.5px;padding:11px 0;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.man-sec summary::-webkit-details-marker{display:none}
+.man-sec summary::before{content:"▸";color:var(--seal);font-size:12px;transition:transform .15s}
+.man-sec[open] summary::before{transform:rotate(90deg)}
+.man-body{padding:0 0 12px;font-size:13.5px;line-height:1.85;color:#3d372c}
+.man-body p{margin:0 0 8px}
+.man-body b{color:var(--ink)}
+.man-body ol,.man-body ul{margin:0 0 8px;padding-left:18px}
+.man-body li{margin-bottom:3px}
+.man-body li::marker{color:var(--seal)}
+/* 新手引导 */
+.wiz{padding:14px 4px 2px;text-align:center}
+.wiz-logo{width:92px;height:92px;border-radius:20px;background:#fff;border:1px solid var(--line);padding:6px;object-fit:contain;box-shadow:0 12px 26px -16px rgba(60,40,15,.6);margin-bottom:10px}
+.wiz-title{font-family:var(--serif);font-size:24px;font-weight:800;letter-spacing:4px;margin:2px 0 4px}
+.wiz-sub{font-size:13.5px;color:var(--muted);line-height:1.75;margin:0 8px 6px}
+.wiz-h2{font-family:var(--serif);font-size:20px;font-weight:800;letter-spacing:1.5px;margin:8px 0 4px;text-align:left}
+.wiz-lead{font-size:13.5px;color:var(--muted);line-height:1.75;text-align:left;margin:0 0 10px}
+.wiz-list{text-align:left;margin:8px 0 4px}
+.wiz-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line-soft)}
+.wiz-item:last-child{border-bottom:none}
+.wiz-num{flex:none;width:24px;height:24px;border-radius:5px;background:var(--seal-soft);color:var(--seal);font-family:var(--serif);font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:1px}
+.wiz-item-t{font-size:14.5px;font-weight:650;line-height:1.55}
+.wiz-item-d{font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:1px}
+.wiz-card{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;text-align:left;font-size:12.5px;color:#554c3b;line-height:1.7}
+.wiz-dots{display:flex;justify-content:center;gap:7px;margin:6px 0 14px}
+.wiz-dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+.wiz-dots i.on{background:var(--seal);width:18px;border-radius:4px}
+.wiz-actions{display:flex;gap:10px;margin-top:16px}
+.wiz-actions button{flex:1;padding:12px 8px;font-size:14.5px}
+.wiz-skip{display:block;width:100%;background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline;margin-top:12px;padding:8px}
+.ob-status{font-size:13px;border-radius:8px;padding:10px 12px;margin-top:12px;text-align:left;line-height:1.65;background:var(--surf);border:1px solid var(--line)}
+.ob-status.ok{background:#E6EDDF;border-color:#C9D6BF;color:#3d5a37}
+.ob-status.no{background:var(--warn-soft);border-color:#E2C2B2;color:#7a2c1f}
+.ob-err{color:var(--warn);font-size:12.5px;min-height:18px;margin-top:8px;text-align:left}
+/* 大字号 */
+body.big{font-size:16px}
+body.big .hero-date{font-size:30px}
+body.big .item-title{font-size:18px}
+body.big .points{font-size:15px}
+body.big .task-title{font-size:16.5px}
+body.big .detail-name{font-size:22px}
+body.big .sum-text{font-size:15px}
+body.big .sheet{font-size:16px}
+body.big .sheet input,body.big .sheet select,body.big .sheet textarea{font-size:16px}
+body.big .ent-sub,body.big .meta,body.big .hint,body.big .man-body{font-size:14px}
+body.big .man-body{font-size:15px}
+body.big .wiz-item-t{font-size:16px}
+body.big .wiz-item-d{font-size:13.5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <img class="mark" id="brandLogo" alt="AI私人助理">
+      <h1>AI私人助理</h1>
+      <span class="seal">助</span>
+    </div>
+    <button class="icon-btn" data-act="openSettings" aria-label="设置"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.03 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 4.62V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/></svg></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+<div id="sheetMask" class="mask" hidden><div id="sheet" class="sheet"></div></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+(function(){
+'use strict';
+
+/* ============================== 常量 & 工具 ============================== */
+var LS_DATA = 'pa_data_v1', LS_SET = 'pa_settings_v1';
+var API_BASE = 'https://api.deepseek.com';
+var KINDS = ['机构','企业','个人','内部','其他'];
+var CHANNELS = ['面谈','电话','微信','会议','其他'];
+var WEEK = ['周日','周一','周二','周三','周四','周五','周六'];
+var APP_VERSION = '0.3.0';
+var LOGO_SRC = 'data:image/png;base64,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';
+var LS_ONBOARD = 'pa_onboard_v1';
+var DEF_SET = { apiKey: '', model: 'deepseek-flash', defTime: '09:00', maxRecSec: 300, autoExtract: true, defOwner: '我', bigText: false };
+
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function pad(n){ return String(n).padStart(2, '0'); }
+function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function today(){ return ymd(new Date()); }
+function parseYmd(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return null;
+  var p = s.split('-').map(Number);
+  var d = new Date(p[0], p[1] - 1, p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function cnDate(s){ var d = parseYmd(s); return d ? (d.getMonth() + 1) + '月' + d.getDate() + '日' : (s || ''); }
+function cnDateW(s){ var d = parseYmd(s); return d ? cnDate(s) + ' ' + WEEK[d.getDay()] : (s || ''); }
+function dayDiff(s){
+  var d = parseYmd(s); if(!d) return null;
+  var t = parseYmd(today());
+  return Math.round((d.getTime() - t.getTime()) / 86400000);
+}
+function timeOf(iso){
+  if(!iso) return '';
+  var d = new Date(iso); if(isNaN(d.getTime())) return '';
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function fmtDur(sec){
+  sec = Math.max(0, Math.floor(sec));
+  return Math.floor(sec / 60) + ':' + pad(sec % 60);
+}
+function truncate(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
+function options(list, cur){ return list.map(function(o){ return '<option value="' + esc(o) + '"' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+function normKind(k){ k = String(k || '').trim(); return KINDS.indexOf(k) >= 0 ? k : '其他'; }
+function normChannel(c){ c = String(c || '').trim(); return CHANNELS.indexOf(c) >= 0 ? c : '其他'; }
+function normDate(s){ s = String(s || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function byCreatedDesc(a, b){ return String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.date || '').localeCompare(String(a.date || '')); }
+
+/* ============================== 初始数据 ============================== */
+// 出厂为空：公开仓库的源码里不含任何个人/业务数据。
+// 数据只存在这台手机本地（localStorage），换机 / 重装前用「备份 / 导入」搬。
+var SEED = { entities: [], items: [], tasks: [] };
+
+/* ============================== 状态 ============================== */
+var S = {
+  tab: 'home',
+  data: { entities: [], items: [], tasks: [] },
+  settings: Object.assign({}, DEF_SET),
+  draft: '', draftOpen: false,
+  phase: 'idle',            // idle | rec | asr | extract
+  asrFailed: false,
+  ctxEntity: '',
+  extractErr: '',
+  lastResult: null,
+  entityId: null,
+  taskFilter: 'all',
+  showDone: false,
+  pbSearch: '', pbKind: '全部',
+  sumSearch: '',
+  importing: false,
+  upd: null,              // 检测到的新版本 {version,url}
+  notif: null,            // 原生通知/精确闹钟状态 {granted, exact}
+  onboard: false, obStep: 0   // 首次安装引导
+};
+var rec = { ctx:null, stream:null, proc:null, src:null, chunks:[], sampleRate:0, total:0, startAt:0, native:false };
+var recBusy = false;
+var lastSegs = null, lastCtx = '';
+var tickTimer = null, toastTimer = null;
+
+/* ============================== 存储 ============================== */
+function save(){
+  try{ localStorage.setItem(LS_DATA, JSON.stringify(S.data)); }
+  catch(e){ toast('本机存储写不进去了，请先备份后清理'); }
+  syncAlarms();
+}
+function saveSettings(){
+  try{ localStorage.setItem(LS_SET, JSON.stringify(S.settings)); }catch(e){}
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_DATA);
+    if(raw){
+      var d = JSON.parse(raw);
+      S.data = { entities: (d && d.entities) || [], items: (d && d.items) || [], tasks: (d && d.tasks) || [] };
+    } else {
+      S.data = JSON.parse(JSON.stringify(SEED));
+      save();
+    }
+  }catch(e){ S.data = JSON.parse(JSON.stringify(SEED)); }
+  try{
+    var s = localStorage.getItem(LS_SET);
+    if(s){ S.settings = Object.assign({}, DEF_SET, JSON.parse(s) || {}); }
+  }catch(e){}
+}
+function defTime(){ return /^\d{2}:\d{2}$/.test(S.settings.defTime || '') ? S.settings.defTime : '09:00'; }
+function maxRecSec(){ var v = Number(S.settings.maxRecSec); return (v >= 30 && v <= 600) ? v : 300; }
+function applyUiPrefs(){ try{ document.body.classList.toggle('big', !!S.settings.bigText); }catch(e){} }
+
+/* ============================== 原生能力（只在手机 App 里可用，网页里自动跳过） ============================== */
+function nativePlugin(){
+  try{ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PaNative) || null; }
+  catch(e){ return null; }
+}
+// 任务 id → 原生通知 id（稳定的正整数）
+function hashId(s){
+  s = String(s || ''); var h = 0;
+  for(var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; }
+  return (Math.abs(h) % 2000000000) + 1;
+}
+// 截止日期 + 提醒时间（没填时间就默认当天 09:00）→ 毫秒时间戳；不该提醒返回 0
+function reminderAt(t){
+  if(!t || t.done || !t.due) return 0;
+  var d = parseYmd(t.due); if(!d) return 0;
+  var tm = /^\d{2}:\d{2}$/.test(t.time || '') ? t.time : defTime();
+  var p = tm.split(':');
+  d.setHours(Number(p[0]), Number(p[1]), 0, 0);
+  return d.getTime();
+}
+function alarmList(){
+  var out = [], now = Date.now();
+  S.data.tasks.forEach(function(t){
+    var at = reminderAt(t);
+    if(!at || at <= now + 1000) return;
+    out.push({
+      id: hashId(t.id), at: at, taskId: t.id,
+      title: '该做了：' + t.title,
+      body: (t.entity ? t.entity + ' · ' : '') + (t.owner === '我' ? '我来做' : t.owner + ' 负责') + ' · ' + cnDate(t.due) + ' ' + (t.time || defTime())
+    });
+  });
+  return out;
+}
+var syncTimer = null;
+function syncAlarms(){
+  var np = nativePlugin(); if(!np || !np.syncAlarms) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function(){
+    try{ np.syncAlarms({ alarms: JSON.stringify(alarmList()) }).catch(function(){}); }catch(e){}
+  }, 200);
+}
+function refreshNotif(){
+  var np = nativePlugin(); if(!np || !np.notifStatus) return Promise.resolve(null);
+  return np.notifStatus().then(function(st){
+    var before = S.notif;
+    S.notif = { granted: !!(st && st.granted), exact: !(st && st.exact === false) };
+    if(!before || before.granted !== S.notif.granted || before.exact !== S.notif.exact){ if(S.tab === 'home') render(); }
+    return S.notif;
+  }).catch(function(){ return null; });
+}
+// 保存带日期的待办后调用：没给通知权限就顺势弹系统授权，拿到后再重排一遍闹钟
+function ensureNotif(){
+  var np = nativePlugin(); if(!np || !np.requestNotif) return;
+  np.notifStatus().then(function(st){
+    if(st && st.granted) return null;
+    return np.requestNotif();
+  }).then(function(){ return refreshNotif(); }).then(function(){ syncAlarms(); }).catch(function(){});
+}
+
+/* ============================== Toast & Sheet ============================== */
+function toast(msg){
+  var t = $('#toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.hidden = true; }, 2800);
+}
+function openSheet(html, opts){
+  var m = $('#sheetMask');
+  opts = opts || {};
+  $('#sheet').innerHTML = (opts.bare ? '' : '<div class="sheet-bar"><button class="sheet-close" data-act="closeSheet" aria-label="关闭">×</button></div>') + html;
+  $('#sheet').scrollTop = 0;
+  m.hidden = false;
+  document.body.classList.add('lock');
+}
+function closeSheet(){
+  $('#sheetMask').hidden = true;
+  document.body.classList.remove('lock');
+  if(S.onboard){ S.onboard = false; try{ localStorage.setItem(LS_ONBOARD, '1'); }catch(e){} }
+}
+
+/* ============================== DeepSeek 调用 ============================== */
+function errMsg(err){
+  var m = (err && err.message) ? err.message : String(err);
+  if(/401|authentication|invalid.*key/i.test(m)) return 'API Key 无效，检查「设置」里的 Key';
+  if(/402|insufficient|balance/i.test(m)) return 'DeepSeek 账户余额不足，去 platform.deepseek.com 充值';
+  if(/429/.test(m)) return '请求太频繁，稍等一会儿再试';
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return '网络连不上，检查手机网络后重试';
+  if(/timeout|timed out/i.test(m)) return '请求超时，稍后重试';
+  return truncate(m.replace(/\s+/g, ' '), 70);
+}
+async function callChat(messages, opts){
+  opts = opts || {};
+  var key = (S.settings.apiKey || '').trim();
+  if(!key) throw new Error('401 没有 API Key');
+  function makeBody(useNoThink){
+    var b = { model: S.settings.model || 'deepseek-flash', messages: messages, max_tokens: opts.maxTokens || 2000, stream: false };
+    if(opts.json) b.response_format = { type: 'json_object' };
+    if(useNoThink) b.thinking = { type: 'disabled' };
+    return b;
+  }
+  var useNoThink = true, r = null, t = '';
+  for(var attempt = 0; attempt < 2; attempt++){
+    r = await fetch(API_BASE + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify(makeBody(useNoThink))
+    });
+    if(r.ok) break;
+    t = await r.text();
+    if(attempt === 0 && r.status === 400 && useNoThink && /thinking|reasoning/i.test(t)){ useNoThink = false; continue; }
+    throw new Error(r.status + ' ' + t.slice(0, 160));
+  }
+  var j = await r.json();
+  var msg = j.choices && j.choices[0] && j.choices[0].message;
+  return (msg && typeof msg.content === 'string') ? msg.content : '';
+}
+async function callASR(blob){
+  var key = (S.settings.apiKey || '').trim();
+  if(!key) throw new Error('401 没有 API Key');
+  var fd = new FormData();
+  fd.append('file', blob, 'speech.wav');
+  var r = await fetch(API_BASE + '/v1/tools/asr', { method: 'POST', headers: { 'Authorization': 'Bearer ' + key }, body: fd });
+  if(!r.ok){ var t = await r.text(); throw new Error(r.status + ' ' + t.slice(0, 160)); }
+  var j = await r.json();
+  return String(j.text || '').trim();
+}
+
+/* ============================== 整理提示词 & 入库 ============================== */
+function buildExtractMessages(text, ctxEntity){
+  var now = new Date();
+  var names = S.data.entities.map(function(e){ return e.name; }).filter(Boolean);
+  var sys = '你是「商务副总」的随身助理，负责把他口语复述的录音转写整理成结构化的归档。今天是 ' + today() + '（' + WEEK[now.getDay()] + '）。\n' +
+    '说话人背景：一家 AI 培训/科技公司的商务副总，负责招生、招商、渠道、商单、活动方案，以及外地分部的业务疏通和技术支持。他说话口语化、跳跃，经常从一件事跳到另一件事。\n' +
+    '已有对象名单（机构/企业/协会/人）：' + (names.length ? names.join('、') : '（暂无）') + '\n\n' +
+    '任务：把下面的转写拆成若干条归档记录（items）和待办（tasks）。规则：\n' +
+    '1. 一段话通常包含多件事（见了不同的人、公司内部的事、交办给部门的事、去某地的事），要按「对象 + 一件事」拆成多条 item；同一对象的同一件事合并成一条。\n' +
+    '2. entity：对象名称。若对象在已有名单里，必须原样使用名单中的名字（new_entity=false）；若不在，起一个简短常用的名字（如「市餐饮协会」「城东合作者」「制作部门」），new_entity=true，并给 entity_kind（只能取 机构/企业/个人/内部/其他）和 entity_role（对方的姓名或职务，如「秘书长」，没有就空字符串）。纯公司内部或部门的事，entity_kind 用「内部」，entity 用部门名或「公司」。实在没有对象的杂事，entity 填空字符串。\n' +
+    '3. channel：只能取 面谈/电话/微信/会议/其他 之一。\n' +
+    '4. title：不超过 16 个字，动宾式，一眼看懂谈了啥（如「见餐饮协会秘书长谈培训合作」）。\n' +
+    '5. points：3~6 条短句，是这件事的核心内容。务必保留数字、金额、日期、人名、职务、对方的原话承诺和卡点。不要编造；听不清的不要写。内容本来就短的话，1~3 条即可。\n' +
+    '6. date：事情发生的日期，YYYY-MM-DD，默认今天；「明天 / 后天 / 下周三」等按今天换算成具体日期。\n' +
+    '7. tasks：只提取「接下来要做的动作」——我答应的、别人要做的、要回的电话、要发的资料、要约的见面、要交办的事。owner 填「我」或具体的人/部门（如「制作部门」）；due 用 YYYY-MM-DD，没提日期就填空字符串；已经做完的不要当任务。没有就给空数组。\n' +
+    '8. unclear：转写里听不清、含糊但重要的地方，字符串数组；没有就给空数组。\n\n' +
+    '只输出一个 json 对象，不要任何多余文字。json 结构示例：\n' +
+    '{\n' +
+    '  "items": [\n' +
+    '    {"entity":"市餐饮协会","new_entity":false,"entity_kind":"机构","entity_role":"秘书长","channel":"面谈","date":"' + today() + '","title":"见餐饮协会秘书长谈培训合作","points":["对方有 120 余家会员单位","愿意联合办公益分享","约 12-25 前给活动排期"]}\n' +
+    '  ],\n' +
+    '  "tasks": [\n' +
+    '    {"title":"把活动排期发秘书长","owner":"我","due":"2026-12-25","entity":"市餐饮协会"}\n' +
+    '  ],\n' +
+    '  "unclear": []\n' +
+    '}\n';
+  var user = (ctxEntity ? '【这条主要讲：' + ctxEntity + '】\n' : '') + '转写原文：\n' + text + '\n\n请按 json 输出。';
+  return [ { role:'system', content: sys }, { role:'user', content: user } ];
+}
+function parseJsonLoose(raw){
+  if(!raw) return null;
+  var s = String(raw).trim();
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  var a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if(a < 0 || b < a) return null;
+  try{ return JSON.parse(s.slice(a, b + 1)); }catch(e){ return null; }
+}
+function findEntity(name){
+  if(!name) return null;
+  var list = S.data.entities;
+  for(var i = 0; i < list.length; i++){ if(list[i].name === name) return list[i]; }
+  // 宽松匹配：名字互相包含（至少 2 个字）
+  for(var k = 0; k < list.length; k++){
+    var n = list[k].name;
+    if(n && n.length >= 2 && name.length >= 2 && (name.indexOf(n) >= 0 || n.indexOf(name) >= 0)) return list[k];
+  }
+  // 简称匹配：「餐饮协会」是「市餐饮行业协会」的子序列
+  for(var j = 0; j < list.length; j++){
+    var m = list[j].name;
+    if(m && m.length >= 2 && name.length >= 2 && (isSubseq(m, name) || isSubseq(name, m))) return list[j];
+  }
+  return null;
+}
+function isSubseq(short, long){
+  var i = 0;
+  for(var k = 0; k < long.length && i < short.length; k++){ if(long.charAt(k) === short.charAt(i)) i++; }
+  return i === short.length;
+}
+function applyExtraction(out, raw, ctxEntity){
+  var created = { items: [], tasks: [], newEntities: [], unclear: [] };
+  var now = new Date().toISOString();
+  var list = Array.isArray(out.items) ? out.items : [];
+  list.forEach(function(it){
+    if(!it || typeof it !== 'object') return;
+    var rawName = String(it.entity || '').trim();
+    var name = '';
+    if(rawName){
+      var e = findEntity(rawName);
+      if(!e){
+        e = { id: uid(), name: rawName, kind: normKind(it.entity_kind), role: String(it.entity_role || '').trim(), note: '' };
+        S.data.entities.push(e);
+        created.newEntities.push(e.name);
+      } else if(String(it.entity_role || '').trim() && !e.role){
+        e.role = String(it.entity_role).trim();
+      }
+      name = e.name;
+    }
+    var pts = (Array.isArray(it.points) ? it.points : []).map(function(x){ return String(x).trim(); }).filter(Boolean).slice(0, 8);
+    var title = String(it.title || '').trim() || (pts[0] || '').slice(0, 16) || '一件事';
+    var item = { id: uid(), date: normDate(it.date) || today(), entity: name, channel: normChannel(it.channel), title: title.slice(0, 30), points: pts, raw: raw || '', ctx: ctxEntity || '', createdAt: now };
+    S.data.items.push(item);
+    created.items.push(item);
+  });
+  var tlist = Array.isArray(out.tasks) ? out.tasks : [];
+  tlist.forEach(function(t){
+    if(!t || typeof t !== 'object') return;
+    var title = String(t.title || '').trim();
+    if(!title) return;
+    var ent = String(t.entity || '').trim();
+    var ee = ent ? findEntity(ent) : null;
+    var task = { id: uid(), title: title.slice(0, 60), owner: String(t.owner || '我').trim() || '我', due: normDate(t.due), done: false, entity: ee ? ee.name : '', createdAt: now };
+    S.data.tasks.push(task);
+    created.tasks.push(task);
+  });
+  created.unclear = (Array.isArray(out.unclear) ? out.unclear : []).map(function(x){ return String(x).trim(); }).filter(Boolean).slice(0, 5);
+  save();
+  return created;
+}
+
+/* ============================== 录音 → WAV → ASR ============================== */
+function downsample(buf, inRate, outRate){
+  if(inRate === outRate) return buf;
+  var ratio = inRate / outRate;
+  var outLen = Math.floor(buf.length / ratio);
+  var out = new Float32Array(outLen);
+  var i = 0;
+  for(var o = 0; o < outLen; o++){
+    var next = Math.min(buf.length, Math.round((o + 1) * ratio));
+    var sum = 0, n = 0;
+    for(; i < next; i++){ sum += buf[i]; n++; }
+    out[o] = n ? sum / n : 0;
+  }
+  return out;
+}
+function encodeWav(samples, sr){
+  var buf = new ArrayBuffer(44 + samples.length * 2);
+  var view = new DataView(buf);
+  function w(off, s){ for(var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+  w(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE');
+  w(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  w(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  var off = 44;
+  for(var k = 0; k < samples.length; k++){
+    var s = Math.max(-1, Math.min(1, samples[k]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    off += 2;
+  }
+  return new Blob([view], { type: 'audio/wav' });
+}
+function mergeChunks(chunks){
+  var total = 0, i;
+  for(i = 0; i < chunks.length; i++) total += chunks[i].length;
+  var out = new Float32Array(total), off = 0;
+  for(i = 0; i < chunks.length; i++){ out.set(chunks[i], off); off += chunks[i].length; }
+  return out;
+}
+function cleanupRec(){
+  try{ if(rec.proc){ rec.proc.disconnect(); rec.proc.onaudioprocess = null; } }catch(e){}
+  try{ if(rec.src) rec.src.disconnect(); }catch(e){}
+  try{ if(rec.ctx) rec.ctx.close(); }catch(e){}
+  try{ if(rec.stream) rec.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  rec.ctx = null; rec.stream = null; rec.proc = null; rec.src = null;
+}
+function stopTick(){ if(tickTimer){ clearInterval(tickTimer); tickTimer = null; } }
+function startTick(){
+  stopTick();
+  tickTimer = setInterval(function(){
+    var el = document.getElementById('micTip');
+    if(el && S.phase === 'rec'){
+      var sec = (Date.now() - rec.startAt) / 1000;
+      var lim = maxRecSec();
+      el.textContent = '正在听… ' + fmtDur(sec) + (sec >= lim - 15 ? '（快到 ' + Math.round(lim / 60) + ' 分钟上限）' : '') + '　再点一下结束';
+      if(sec >= lim) stopRec();
+    }
+  }, 250);
+}
+var MIC_HELP_HTML = '<h2>麦克风还没放行</h2>' +
+  '<div class="hint">系统现在没让这个 App 用麦克风。点「重新授权」会弹系统授权框，选「仅在使用该应用时允许」；如果系统已经不再弹框（之前点过不再询问），就点「去系统设置」，把「麦克风」打开再回来。</div>' +
+  '<div class="sheet-actions"><button class="ghost" data-act="micOpenSettings">去系统设置</button><button class="primary" data-act="micAskAgain">重新授权</button></div>' +
+  '<div class="hint" id="micHelpErr" style="margin-top:10px"></div>';
+function showMicHelp(errText){
+  openSheet(MIC_HELP_HTML);
+  if(errText){ var el = document.getElementById('micHelpErr'); if(el) el.textContent = errText; }
+}
+async function startRec(){
+  if(S.phase !== 'idle') return;
+  if(!(S.settings.apiKey || '').trim()){ toast('先去「设置」里填 DeepSeek API Key'); openSettings(); return; }
+  // 手机 App 里走原生录音（权限也是原生申请，不依赖 WebView 的麦克风授权）
+  var np = nativePlugin();
+  if(np && np.startRec){
+    try{
+      var st = await np.micStatus();
+      if(!st || !st.granted){
+        var rq = await np.requestMic();
+        if(!rq || !rq.granted){ showMicHelp('系统授权结果：没给麦克风权限。'); return; }
+      }
+      var rs = await np.startRec();
+      if(!rs || !rs.started){ showMicHelp('系统还是没放行，按下面两步处理。'); return; }
+      rec.native = true; rec.startAt = Date.now(); rec.sampleRate = 16000;
+      S.phase = 'rec'; S.asrFailed = false; S.extractErr = '';
+      render(); startTick();
+      return;
+    }catch(err){
+      cleanupRec(); rec.native = false; S.phase = 'idle'; render();
+      toast('录音启动失败：' + (err && err.message ? err.message : err));
+      return;
+    }
+  }
+  // 浏览器环境（电脑上打开调试用）
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    S.draftOpen = true; render(); toast('这个环境不支持直接录音，用下面的打字框（点输入框后用键盘上的麦克风）'); return;
+  }
+  try{
+    rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }catch(err){
+    S.draftOpen = true; render();
+    showMicHelp('浏览器报错：' + (err && err.name ? err.name : '') + (err && err.message ? ' ' + err.message : ''));
+    return;
+  }
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    rec.ctx = new AC();
+    if(rec.ctx.state === 'suspended') await rec.ctx.resume();
+    rec.sampleRate = rec.ctx.sampleRate;
+    rec.src = rec.ctx.createMediaStreamSource(rec.stream);
+    rec.proc = rec.ctx.createScriptProcessor(4096, 1, 1);
+    rec.chunks = []; rec.total = 0;
+    rec.proc.onaudioprocess = function(ev){
+      if(S.phase !== 'rec') return;
+      var inp = ev.inputBuffer.getChannelData(0);
+      var copy = new Float32Array(inp.length);
+      copy.set(inp);
+      rec.chunks.push(copy);
+      rec.total += inp.length;
+      if(rec.total > rec.sampleRate * 300){ stopRec(); }
+    };
+    rec.src.connect(rec.proc);
+    rec.proc.connect(rec.ctx.destination);
+    rec.native = false;
+    S.phase = 'rec'; rec.startAt = Date.now(); S.asrFailed = false; S.extractErr = '';
+    render(); startTick();
+  }catch(err){
+    cleanupRec(); S.phase = 'idle'; render();
+    toast('录音启动失败：' + errMsg(err));
+  }
+}
+// 16bit PCM WAV（本机录音返回的）→ Float32 采样，按 data 块读，不假设固定偏移
+function wavToFloat(ab){
+  var dv = new DataView(ab);
+  if(ab.byteLength < 44) return new Float32Array(0);
+  var off = 12, dataOff = 44, dataLen = 0;
+  while(off + 8 <= ab.byteLength){
+    var id = String.fromCharCode(dv.getUint8(off), dv.getUint8(off + 1), dv.getUint8(off + 2), dv.getUint8(off + 3));
+    var sz = dv.getUint32(off + 4, true);
+    if(id === 'data'){ dataOff = off + 8; dataLen = sz; break; }
+    off += 8 + sz + (sz % 2);
+  }
+  var avail = Math.max(0, ab.byteLength - dataOff);
+  var n = Math.floor(Math.min(dataLen || avail, avail) / 2);
+  var out = new Float32Array(n);
+  for(var i = 0; i < n; i++) out[i] = dv.getInt16(dataOff + i * 2, true) / 32768;
+  return out;
+}
+async function stopRec(){
+  if(S.phase !== 'rec') return;
+  stopTick();
+  if(rec.native){
+    rec.native = false; S.phase = 'asr'; render();
+    try{
+      var r = await nativePlugin().stopRec();
+      if(!r || !r.ok){ S.phase = 'idle'; render(); toast(r && r.reason === 'too_short' ? '太短了，没听清' : '没录到声音，再试一次'); return; }
+      var url = (window.Capacitor && window.Capacitor.convertFileSrc) ? window.Capacitor.convertFileSrc(r.path) : r.path;
+      var ab = await (await fetch(url)).arrayBuffer();
+      var pcm = wavToFloat(ab);
+      if(pcm.length < 1600){ S.phase = 'idle'; render(); toast('太短了，没听清'); return; }
+      var segs = [], max = 110 * 16000;
+      for(var k = 0; k < pcm.length; k += max) segs.push(pcm.subarray(k, Math.min(k + max, pcm.length)));
+      lastSegs = segs; lastCtx = S.ctxEntity;
+      await runAsr(segs);
+    }catch(err){
+      S.phase = 'idle'; render(); toast('录音读取失败：' + errMsg(err));
+    }
+    return;
+  }
+  var sr = rec.sampleRate, chunks = rec.chunks;
+  rec.chunks = [];
+  cleanupRec();
+  var pcm2 = mergeChunks(chunks);
+  var p16 = downsample(pcm2, sr, 16000);
+  var segs2 = [], max2 = 110 * 16000;
+  for(var i = 0; i < p16.length; i += max2) segs2.push(p16.subarray(i, Math.min(i + max2, p16.length)));
+  lastSegs = segs2; lastCtx = S.ctxEntity;
+  if(!p16.length || p16.length < 1600){ S.phase = 'idle'; render(); toast('太短了，没听清'); return; }
+  await runAsr(segs2);
+}
+async function runAsr(segs){
+  S.phase = 'asr'; S.asrFailed = false; render();
+  try{
+    var texts = [];
+    for(var k = 0; k < segs.length; k++){
+      if(!segs[k] || !segs[k].length) continue;
+      var blob = encodeWav(segs[k], 16000);
+      var t = await callASR(blob);
+      if(t) texts.push(t);
+    }
+    var text = texts.join('\n').trim();
+    if(!text){ S.phase = 'idle'; render(); toast('没听到内容，再点一下说一遍'); return; }
+    S.draft = text; S.draftOpen = true; S.phase = 'idle';
+    render();
+    if(S.settings.autoExtract === false){ toast('已转成文字，核对后点「整理归档」'); return; }
+    await extractAndFile(lastCtx);
+  }catch(err){
+    S.phase = 'idle'; S.asrFailed = true; render();
+    toast('语音识别失败：' + errMsg(err));
+  }
+}
+async function extractAndFile(ctxEntity){
+  var text = (S.draft || '').trim();
+  if(!text){ toast('先说点什么，或打几个字'); return; }
+  if(!(S.settings.apiKey || '').trim()){ toast('先去「设置」里填 DeepSeek API Key'); openSettings(); return; }
+  S.phase = 'extract'; S.extractErr = ''; render();
+  try{
+    var raw = await callChat(buildExtractMessages(text, ctxEntity || S.ctxEntity), { json: true, maxTokens: 2500 });
+    var out = parseJsonLoose(raw);
+    if(!out || (!Array.isArray(out.items) && !Array.isArray(out.tasks))) throw new Error('AI 返回的不是预期格式，点「整理归档」再试一次');
+    var res = applyExtraction(out, text, ctxEntity || S.ctxEntity);
+    S.draft = ''; S.draftOpen = false; S.ctxEntity = ''; S.phase = 'idle'; S.lastResult = res; S.asrFailed = false;
+    render();
+    openResultSheet(res);
+  }catch(err){
+    S.phase = 'idle'; S.extractErr = errMsg(err); render();
+    toast('整理失败：' + S.extractErr);
+  }
+}
+
+/* ============================== 渲染：公共片段 ============================== */
+function dueInfo(due, done){
+  if(!due) return { text:'', cls:'' };
+  var d = dayDiff(due);
+  if(done) return { text:'完成于 ' + cnDate(due), cls:'later' };
+  if(d === null) return { text:due, cls:'later' };
+  if(d < 0) return { text:'逾期 ' + (-d) + ' 天', cls:'over' };
+  if(d === 0) return { text:'今天', cls:'today' };
+  if(d === 1) return { text:'明天', cls:'today' };
+  return { text:cnDate(due) + ' ' + WEEK[parseYmd(due).getDay()], cls:'later' };
+}
+function itemCard(it){
+  var when = it.date === today() ? (timeOf(it.createdAt) || cnDate(it.date)) : cnDate(it.date);
+  var pts = (it.points || []).slice(0, 3).map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('');
+  var more = (it.points || []).length > 3 ? '<div class="more">还有 ' + ((it.points || []).length - 3) + ' 条要点</div>' : '';
+  return '<div class="card item" data-act="openItem" data-id="' + it.id + '">' +
+    '<div class="item-top"><span class="chip ent">' + esc(it.entity || '未归类') + '</span><span class="meta">' + esc(when) + ' · ' + esc(it.channel || '其他') + '</span></div>' +
+    '<div class="item-title">' + esc(it.title) + '</div>' +
+    (pts ? '<ul class="points">' + pts + '</ul>' : '') + more + '</div>';
+}
+function staticItemCard(it){
+  var pts = (it.points || []).map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('');
+  return '<div class="card item">' +
+    '<div class="item-top"><span class="chip ent">' + esc(it.entity || '未归类') + '</span><span class="meta">' + esc(cnDate(it.date)) + ' · ' + esc(it.channel || '其他') + '</span></div>' +
+    '<div class="item-title">' + esc(it.title) + '</div>' +
+    (pts ? '<ul class="points">' + pts + '</ul>' : '') + '</div>';
+}
+function taskRow(t){
+  var di = dueInfo(t.due, false);
+  return '<div class="task' + (t.done ? ' done' : '') + '">' +
+    '<button class="check" data-act="toggleTask" data-id="' + t.id + '" aria-label="完成">' +
+      (t.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') +
+    '</button>' +
+    '<div class="task-main" data-act="openTask" data-id="' + t.id + '">' +
+      '<div class="task-title">' + esc(t.title) + '</div>' +
+      '<div class="task-meta">' +
+        '<span class="pill ' + (t.owner === '我' ? 'me' : 'out') + '">' + esc(t.owner === '我' ? '我' : t.owner) + '</span>' +
+        (t.entity ? '<span class="chip">' + esc(t.entity) + '</span>' : '') +
+        (t.due && !t.done ? '<span class="due ' + di.cls + '">' + esc(di.text + (t.time ? ' ' + t.time : '')) + '</span>' : '') +
+      '</div>' +
+    '</div></div>';
+}
+function staticTaskRow(t){
+  var di = dueInfo(t.due, false);
+  return '<div class="task" style="cursor:default">' +
+    '<div class="check" style="border-radius:6px"></div>' +
+    '<div class="task-main"><div class="task-title">' + esc(t.title) + '</div>' +
+    '<div class="task-meta"><span class="pill ' + (t.owner === '我' ? 'me' : 'out') + '">' + esc(t.owner) + '</span>' +
+    (t.entity ? '<span class="chip">' + esc(t.entity) + '</span>' : '') +
+    (t.due ? '<span class="due ' + di.cls + '">' + esc(di.text + (t.time ? ' ' + t.time : '')) + '</span>' : '') +
+    '</div></div></div>';
+}
+
+/* ============================== 渲染：记（首页） ============================== */
+function renderHome(v){
+  var items = S.data.items.slice().sort(byCreatedDesc);
+  var todayItems = items.filter(function(i){ return i.date === today(); });
+  var open = S.data.tasks.filter(function(t){ return !t.done; });
+  var over = open.filter(function(t){ return t.due && dayDiff(t.due) < 0; });
+  var urgent = open.filter(function(t){ return t.due && dayDiff(t.due) <= 0; });
+  var d = new Date();
+  var status = todayItems.length ? ('今天记了 ' + todayItems.length + ' 条') : '今天还没记';
+  if(open.length) status += ' · ' + open.length + ' 条待办没做完' + (over.length ? '（逾期 ' + over.length + '）' : '');
+  var hasKey = !!(S.settings.apiKey || '').trim();
+  var html = '';
+  html += '<section class="hero"><div class="hero-date">' + (d.getMonth() + 1) + '月' + d.getDate() + '日<span>' + WEEK[d.getDay()] + '</span></div><div class="hero-line">' + esc(status) + '</div></section>';
+  if(!hasKey){
+    html += '<div class="setup"><span>还没填 DeepSeek API Key，语音和整理用不了</span><button data-act="openSettings">去设置</button></div>';
+  }
+  if(S.upd){
+    html += '<button class="upd" data-act="goUpdate">发现新版本 v' + esc(S.upd.version) + '　点此下载安装 ›</button>';
+  }
+  if(S.notif && S.notif.granted === false){
+    html += '<button class="upd" data-act="enableNotif" style="background:var(--warn-soft);border-color:#EBC9BD;color:#7b321d">通知没开：到点闹钟不会响　点此开启 ›</button>';
+  } else if(S.notif && S.notif.exact === false){
+    html += '<button class="upd" data-act="allowExact">系统没放行精确闹钟，提醒可能晚几分钟　点此去开 ›</button>';
+  }
+  // 录音坞
+  var tip = '点一下开口说，再点一下结束';
+  var micCls = '';
+  if(S.phase === 'rec'){ tip = '正在听… ' + fmtDur((Date.now() - rec.startAt) / 1000) + '　再点一下结束'; micCls = ' rec'; }
+  else if(S.phase === 'asr'){ tip = '转成文字…'; micCls = ' busy'; }
+  else if(S.phase === 'extract'){ tip = 'AI 在整理归档…'; micCls = ' busy'; }
+  var busy = (S.phase === 'asr' || S.phase === 'extract');
+  html += '<section class="dock">' +
+    '<button id="micBtn" class="mic' + micCls + '" data-act="mic"' + (busy ? ' disabled' : '') + ' aria-label="录音">' +
+      '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>' +
+    '</button>' +
+    '<div class="mic-tip" id="micTip">' + esc(tip) + '</div>' +
+    '<div class="mic-alt">' +
+      '<button class="ghost-btn" data-act="toggleText">' + (S.draftOpen ? '收起打字框' : '打字 / 粘贴') + '</button>' +
+      (S.asrFailed ? '<button class="ghost-btn" data-act="retryAsr">重试识别</button>' : '') +
+    '</div>';
+  if(S.draftOpen){
+    html += '<div class="talk-box">' +
+      (S.ctxEntity ? '<div class="ctx-bar">这一条归到：<b>' + esc(S.ctxEntity) + '</b><button data-act="clearCtx" aria-label="取消">×</button></div>' : '') +
+      '<textarea id="talk" placeholder="也可以直接打字或粘贴：今天见了谁、谈了什么、答应了什么、接下来要做什么……">' + esc(S.draft) + '</textarea>' +
+      '<div class="talk-foot"><span id="talkCount">' + S.draft.length + ' 字</span>' +
+        '<button class="primary" data-act="extract"' + (S.phase !== 'idle' ? ' disabled' : '') + '>' + (S.phase === 'extract' ? '整理中…' : '整理归档') + '</button></div>' +
+      (S.extractErr ? '<div class="err-line">' + esc(S.extractErr) + '</div>' : '') +
+    '</div>';
+  }
+  html += '</section>';
+
+  // 今天要处理
+  if(urgent.length){
+    urgent.sort(function(a, b){ return String(a.due).localeCompare(String(b.due)); });
+    html += '<div class="sec-head"><h2>今天要处理</h2><span class="side">' + urgent.length + ' 条</span></div><div class="list">' +
+      urgent.slice(0, 5).map(taskRow).join('') + '</div>';
+  }
+  // 今天记的
+  html += '<div class="sec-head"><h2>今天记的</h2><span class="side">' + todayItems.length + ' 条</span></div><div class="list">';
+  if(!todayItems.length){
+    html += '<div class="empty">今天还没记。<br>点上面那个大按钮，把今天谈的事说一遍就行。</div>';
+  } else {
+    html += todayItems.map(itemCard).join('');
+  }
+  html += '</div>';
+  v.innerHTML = html;
+}
+
+/* ============================== 渲染：待办 ============================== */
+function renderTodo(v){
+  var all = S.data.tasks;
+  var f = S.taskFilter;
+  var list = all.filter(function(t){ return f === 'all' || (f === 'me' ? t.owner === '我' : t.owner !== '我'); });
+  var open = list.filter(function(t){ return !t.done; });
+  var done = list.filter(function(t){ return t.done; });
+  var g = { over: [], today: [], later: [], nodate: [] };
+  open.forEach(function(t){
+    if(!t.due){ g.nodate.push(t); return; }
+    var d = dayDiff(t.due);
+    if(d < 0) g.over.push(t); else if(d === 0) g.today.push(t); else g.later.push(t);
+  });
+  g.over.sort(function(a, b){ return String(a.due).localeCompare(String(b.due)); });
+  g.today.sort(function(a, b){ return String(a.createdAt).localeCompare(String(b.createdAt)); });
+  g.later.sort(function(a, b){ return String(a.due).localeCompare(String(b.due)); });
+  done.sort(function(a, b){ return String(b.doneDate || '').localeCompare(String(a.doneDate || '')); });
+  var cAll = all.filter(function(t){ return !t.done; }).length;
+  var cMe = all.filter(function(t){ return !t.done && t.owner === '我'; }).length;
+  var cOut = all.filter(function(t){ return !t.done && t.owner !== '我'; }).length;
+  var html = '<div class="hero"><div class="hero-date" style="font-size:22px">待办<span>' + cAll + ' 条没做完</span></div></div>';
+  html += '<div class="filters" style="margin-top:8px">' +
+    '<button class="fchip' + (f === 'all' ? ' on' : '') + '" data-act="taskFilter" data-f="all">全部 ' + cAll + '</button>' +
+    '<button class="fchip' + (f === 'me' ? ' on' : '') + '" data-act="taskFilter" data-f="me">我的 ' + cMe + '</button>' +
+    '<button class="fchip' + (f === 'out' ? ' on' : '') + '" data-act="taskFilter" data-f="out">交办的 ' + cOut + '</button>' +
+    '<button class="fchip" data-act="openTaskNew">＋ 加一条</button>' +
+  '</div><div style="height:4px"></div>';
+  if(!list.length){ html += '<div class="empty">这里还没有待办。<br>说一段话，AI 会自动把要跟的事提出来；也可以点「＋ 加一条」。</div>'; v.innerHTML = html; return; }
+  function sec(title, arr, red){
+    if(!arr.length) return '';
+    return '<div class="grp' + (red ? ' red' : '') + '">' + title + ' · ' + arr.length + '</div><div class="list">' + arr.map(taskRow).join('') + '</div>';
+  }
+  html += sec('逾期', g.over, true);
+  html += sec('今天', g.today, false);
+  html += sec('以后', g.later, false);
+  html += sec('没定日期', g.nodate, false);
+  if(!open.length) html += '<div class="empty">活干完了，没有未完成的待办。</div>';
+  if(done.length){
+    html += '<div class="grp"><button data-act="toggleDone" style="background:none;border:none;padding:0;font:inherit;color:inherit;font-weight:700">已完成 · ' + done.length + (S.showDone ? ' ▾' : ' ▸') + '</button></div>';
+    if(S.showDone) html += '<div class="list">' + done.map(taskRow).join('') + '</div>';
+  }
+  v.innerHTML = html;
+}
+
+/* ============================== 渲染：档案 ============================== */
+function renderFiles(v){
+  if(S.entityId){ var e = S.data.entities.find(function(x){ return x.id === S.entityId; }); if(e){ renderEntity(v, e); return; } S.entityId = null; }
+  var q = (S.pbSearch || '').trim().toLowerCase();
+  var kind = S.pbKind || '全部';
+  var rows = S.data.entities.filter(function(e){
+    if(kind !== '全部' && e.kind !== kind) return false;
+    if(q && (e.name + ' ' + (e.role || '') + ' ' + (e.note || '')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  function lastDate(e){
+    var m = '';
+    S.data.items.forEach(function(i){ if(i.entity === e.name && i.date > m) m = i.date; });
+    S.data.tasks.forEach(function(t){ if(t.entity === e.name && t.createdAt && t.createdAt.slice(0, 10) > m) m = t.createdAt.slice(0, 10); });
+    return m;
+  }
+  rows.sort(function(a, b){ var la = lastDate(a), lb = lastDate(b); return lb.localeCompare(la) || a.name.localeCompare(b.name, 'zh'); });
+  var kinds = ['全部'].concat(KINDS);
+  var html = '<div class="hero"><div class="hero-date" style="font-size:22px">档案<span>' + S.data.entities.length + ' 个对象</span></div></div>';
+  html += '<div class="search-wrap" style="margin-top:8px"><input id="pbSearch" class="search" placeholder="搜对象、职务、备注" value="' + esc(S.pbSearch) + '"></div>';
+  html += '<div class="filters">' + kinds.map(function(k){ return '<button class="fchip' + (kind === k ? ' on' : '') + '" data-act="pbKind" data-k="' + k + '">' + k + '</button>'; }).join('') + '</div>';
+  html += '<div class="list" id="pbList" style="margin-top:6px">';
+  if(!rows.length){
+    html += '<div class="empty">' + (S.data.entities.length ? '没搜到。换个词试试。' : '还没有对象。说一段话，AI 会自动建对象。') + '</div>';
+  } else {
+    html += rows.map(function(e){
+      var nItems = 0, nOpen = 0;
+      S.data.items.forEach(function(i){ if(i.entity === e.name) nItems++; });
+      S.data.tasks.forEach(function(t){ if(t.entity === e.name && !t.done) nOpen++; });
+      var sub = [e.role, truncate(e.note, 26)].filter(Boolean).join(' · ');
+      return '<div class="ent-row" data-act="openEntity" data-id="' + e.id + '">' +
+        '<div class="ent-avatar">' + esc(String(e.name || '?').trim().charAt(0)) + '</div>' +
+        '<div class="ent-main"><div class="ent-name">' + esc(e.name) + '<span class="kind">' + esc(e.kind) + '</span></div>' +
+        '<div class="ent-sub">' + esc(sub || '还没有备注') + '</div></div>' +
+        '<div class="ent-side"><b>' + nItems + '</b> 记录<br><b>' + nOpen + '</b> 待办</div></div>';
+    }).join('');
+  }
+  html += '</div>';
+  v.innerHTML = html;
+}
+function renderEntity(v, e){
+  var items = S.data.items.filter(function(i){ return i.entity === e.name; }).sort(byCreatedDesc);
+  var tasks = S.data.tasks.filter(function(t){ return t.entity === e.name; });
+  var open = tasks.filter(function(t){ return !t.done; }), done = tasks.filter(function(t){ return t.done; });
+  var html = '<div class="back-row"><button class="back-btn" data-act="backFiles"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>档案</button>' +
+    '<button class="back-btn" data-act="editEntity" data-id="' + e.id + '" style="color:var(--muted)">编辑</button></div>';
+  html += '<div class="detail-card"><div class="detail-top"><div class="ent-avatar" style="width:48px;height:48px;font-size:19px">' + esc(String(e.name || '?').trim().charAt(0)) + '</div>' +
+    '<div><div class="detail-name">' + esc(e.name) + '</div><div class="detail-role">' + esc(e.kind) + (e.role ? ' · ' + esc(e.role) : '') + '</div></div></div>' +
+    (e.note ? '<div class="detail-note">' + esc(e.note) + '</div>' : '') +
+    '<div class="detail-acts"><button class="solid" data-act="recordFor" data-name="' + esc(e.name) + '">＋ 给他记一条</button><button data-act="openTaskNew" data-entity="' + esc(e.name) + '">＋ 加待办</button></div></div>';
+  if(open.length){
+    html += '<div class="sec-head"><h2>待办</h2><span class="side">' + open.length + ' 条</span></div><div class="list">' + open.map(taskRow).join('') + '</div>';
+  }
+  if(done.length){
+    html += '<div class="grp">已完成 · ' + done.length + '</div><div class="list">' + done.slice(0, 5).map(taskRow).join('') + '</div>';
+  }
+  html += '<div class="sec-head"><h2>记录</h2><span class="side">' + items.length + ' 条</span></div><div class="list">' +
+    (items.length ? items.map(itemCard).join('') : '<div class="empty">还没有记录。点上面「给他记一条」，说一段就行。</div>') + '</div>';
+  v.innerHTML = html;
+}
+
+/* ============================== 渲染：汇总 ============================== */
+function summaryText(kind){
+  var from, label;
+  if(kind === 'day'){ from = today(); label = cnDateW(today()); }
+  else{
+    var dd = new Date();
+    var dow = (dd.getDay() + 6) % 7;
+    from = ymd(new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() - dow));
+    label = cnDate(from) + ' ~ ' + cnDate(today());
+  }
+  var to = today();
+  var items = S.data.items.filter(function(i){ return i.date >= from && i.date <= to; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || String(a.createdAt).localeCompare(String(b.createdAt)); });
+  var done = S.data.tasks.filter(function(t){ return t.done && t.doneDate && t.doneDate >= from && t.doneDate <= to; });
+  var dueIn = S.data.tasks.filter(function(t){ return !t.done && t.due && t.due >= from && t.due <= to; });
+  var over = S.data.tasks.filter(function(t){ return !t.done && t.due && t.due < to; });
+  var lines = ['【' + label + '】'];
+  lines.push('记录 ' + items.length + ' 条');
+  items.forEach(function(i, idx){ lines.push((idx + 1) + '. ' + (i.entity ? i.entity + '｜' : '') + i.title + (i.points && i.points.length > 1 ? '（' + i.points.length + ' 个要点）' : '')); });
+  if(done.length) lines.push('已完成 ' + done.length + ' 条：' + done.map(function(t){ return t.title; }).join('；'));
+  if(dueIn.length) lines.push('期内该完成未完成 ' + dueIn.length + ' 条：' + dueIn.map(function(t){ return t.title + '（' + (t.owner === '我' ? '' : t.owner + '，') + cnDate(t.due) + '）'; }).join('；'));
+  if(over.length) lines.push('逾期 ' + over.length + ' 条：' + over.map(function(t){ return t.title + '（' + cnDate(t.due) + '）'; }).join('；'));
+  return lines.join('\n');
+}
+function renderSum(v){
+  var html = '<div class="hero"><div class="hero-date" style="font-size:22px">汇总<span>' + S.data.items.length + ' 条记录</span></div></div>';
+  html += '<div style="height:10px"></div>';
+  html += '<div class="sum-card"><h3>今日小结<span class="mini-btn" data-act="copySummary" data-kind="day">复制</span></h3><div class="sum-text" id="sumDay">' + esc(summaryText('day')) + '</div></div>';
+  html += '<div class="sum-card"><h3>本周小结<span class="mini-btn" data-act="copySummary" data-kind="week">复制</span></h3><div class="sum-text" id="sumWeek">' + esc(summaryText('week')) + '</div></div>';
+  html += '<div class="sec-head"><h2>搜所有记录</h2><span class="side">标题 / 要点 / 原话</span></div>';
+  html += '<div class="search-wrap"><input id="sumSearch" class="search" placeholder="比如：秘书长、制作部门、活动方案" value="' + esc(S.sumSearch) + '"></div>';
+  html += '<div class="list" id="sumList"></div>';
+  html += '<div class="sec-head"><h2>备份</h2><span class="side">只存在这台手机</span></div>';
+  html += '<div class="list"><div class="card" style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="ghost" data-act="exportCopy">复制备份</button>' +
+    '<button class="ghost" data-act="importOpen">导入恢复</button>' +
+    '<button class="ghost" data-act="downloadBackup">存成文件</button>' +
+    '</div></div>';
+  v.innerHTML = html;
+  refreshSumList();
+}
+function refreshSumList(){
+  var box = document.getElementById('sumList');
+  if(!box) return;
+  var q = (S.sumSearch || '').trim().toLowerCase();
+  if(!q){ box.innerHTML = '<div class="empty">输入关键词，搜所有记录（包括语音原文）。</div>'; return; }
+  var res = S.data.items.filter(function(i){
+    var t = [i.entity, i.title, (i.points || []).join(' '), i.raw || '', i.channel || ''].join(' ').toLowerCase();
+    return t.indexOf(q) >= 0;
+  }).sort(byCreatedDesc).slice(0, 30);
+  if(!res.length){ box.innerHTML = '<div class="empty">没搜到。</div>'; return; }
+  box.innerHTML = res.map(itemCard).join('');
+}
+
+/* ============================== 渲染主流程 ============================== */
+function renderTabs(){
+  var tab = S.tab;
+  var urgent = S.data.tasks.filter(function(t){ return !t.done && t.due && dayDiff(t.due) <= 0; }).length;
+  function ic(path){ return '<span class="t-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg></span>'; }
+  var html = '' +
+    '<button class="tab' + (tab === 'home' ? ' on' : '') + '" data-act="tab" data-tab="home">' + ic('<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>') + '<span>记</span></button>' +
+    '<button class="tab' + (tab === 'todo' ? ' on' : '') + '" data-act="tab" data-tab="todo">' + ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>') + '<span>待办</span>' + (urgent ? '<span class="badge">' + urgent + '</span>' : '') + '</button>' +
+    '<button class="tab' + (tab === 'files' ? ' on' : '') + '" data-act="tab" data-tab="files">' + ic('<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>') + '<span>档案</span></button>' +
+    '<button class="tab' + (tab === 'sum' ? ' on' : '') + '" data-act="tab" data-tab="sum">' + ic('<path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/>') + '<span>汇总</span></button>';
+  $('#tabbar').innerHTML = html;
+}
+function render(){
+  var v = document.getElementById('view');
+  if(S.tab === 'home') renderHome(v);
+  else if(S.tab === 'todo') renderTodo(v);
+  else if(S.tab === 'files') renderFiles(v);
+  else if(S.tab === 'sum') renderSum(v);
+  renderTabs();
+}
+function goTab(tab){
+  S.tab = tab;
+  if(tab !== 'files') S.entityId = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ============================== 各弹层 ============================== */
+function notifStateText(){
+  if(!S.notif) return '检测中…';
+  if(!S.notif.granted) return '未开启';
+  if(S.notif.exact === false) return '已开启（精确闹钟未放行）';
+  return '已开启';
+}
+function openSettings(){
+  var key = S.settings.apiKey || '';
+  var model = S.settings.model || 'deepseek-flash';
+  var np = nativePlugin();
+  var maxSec = maxRecSec();
+  var html = '<h2>设置</h2>' +
+    '<div class="sec-title">连接到 DeepSeek</div>' +
+    '<label>DeepSeek API Key</label>' +
+    '<div class="row"><input id="inKey" type="password" placeholder="sk-..." value="' + esc(key) + '" autocomplete="off" spellcheck="false"><button class="ghost-btn" data-act="toggleKey">显示</button></div>' +
+    '<div class="hint">在 platform.deepseek.com 创建。Key 只保存在这台手机里，不会写进代码，也不会进备份文件。</div>' +
+    '<label>整理用的模型</label>' +
+    '<select id="inModel">' +
+      '<option value="deepseek-flash"' + (model === 'deepseek-flash' ? ' selected' : '') + '>deepseek-flash（默认，快、便宜）</option>' +
+      '<option value="deepseek-v4-pro"' + (model === 'deepseek-v4-pro' ? ' selected' : '') + '>deepseek-v4-pro（更强，贵一些）</option>' +
+    '</select>' +
+    '<div class="sheet-actions"><button class="ghost" data-act="testConn">测试连接</button><button class="primary" data-act="saveSettings">保存设置</button></div>' +
+
+    '<div class="sec-title">提醒（闹钟）</div>' +
+    '<label>默认提醒时间（待办没单独填时间时用它）</label>' +
+    '<div class="row"><input id="inDefTime" type="time" value="' + esc(defTime()) + '"><span class="small">默认 09:00</span></div>' +
+    '<div class="set-row"><span>通知权限<span class="sv">　' + esc(notifStateText()) + '</span></span>' +
+      (np ? '<button data-act="enableNotif">开启通知</button>' : '<span class="sv">仅手机 App 可设</span>') + '</div>' +
+    '<div class="set-row"><span>精确闹钟<span class="sv">　' + (S.notif && S.notif.exact === false ? '未放行，提醒可能晚几分钟' : '正常') + '</span></span>' +
+      (np ? '<button data-act="allowExact">去开启</button>' : '<span class="sv">仅手机 App 可设</span>') + '</div>' +
+    '<div class="hint">到点由手机本地闹钟提醒，不联网也能响；重启手机后会自动重排。改了下方的默认提醒时间，记得点「保存设置」。</div>' +
+
+    '<div class="sec-title">录音与整理</div>' +
+    '<label>单次最长录音</label>' +
+    '<select id="inMaxRec">' +
+      '<option value="60"' + (maxSec === 60 ? ' selected' : '') + '>1 分钟</option>' +
+      '<option value="120"' + (maxSec === 120 ? ' selected' : '') + '>2 分钟</option>' +
+      '<option value="180"' + (maxSec === 180 ? ' selected' : '') + '>3 分钟</option>' +
+      '<option value="300"' + (maxSec === 300 ? ' selected' : '') + '>5 分钟（默认）</option>' +
+      '<option value="600"' + (maxSec === 600 ? ' selected' : '') + '>10 分钟</option>' +
+    '</select>' +
+    '<div class="hint">到上限会自动停下并开始转写。10 分钟语音识别约 ¥0.65。</div>' +
+    '<label>转完文字后</label>' +
+    '<select id="inAuto">' +
+      '<option value="1"' + (S.settings.autoExtract !== false ? ' selected' : '') + '>直接让 AI 整理归档（默认）</option>' +
+      '<option value="0"' + (S.settings.autoExtract === false ? ' selected' : '') + '>先停在文字框，我核对后再点「整理归档」</option>' +
+    '</select>' +
+    '<label>新待办的默认负责人</label>' +
+    '<select id="inDefOwner">' + options(['我','制作部门','公司'], S.settings.defOwner || '我') + '</select>' +
+
+    '<div class="sec-title">显示</div>' +
+    '<label>字号</label>' +
+    '<select id="inBig"><option value="0"' + (!S.settings.bigText ? ' selected' : '') + '>标准</option><option value="1"' + (S.settings.bigText ? ' selected' : '') + '>偏大（更好读）</option></select>' +
+
+    '<div class="sec-title">备份与数据</div>' +
+    '<div class="btn-row">' +
+      '<button data-act="exportCopy">复制备份</button>' +
+      '<button data-act="downloadBackup">存成文件</button>' +
+      '<button data-act="pickBackupFile">从文件导入</button>' +
+      '<button data-act="importOpen">粘贴 JSON 导入</button>' +
+    '</div>' +
+    '<div class="hint">数据只存在这台手机本地。换手机、卸载、清数据前，先点「存成文件」——文件会存到手机「下载/AI私人助理」里，卸载 App 也不会被删。</div>' +
+    '<input type="file" id="backupFile" accept=".json,application/json,text/plain" style="display:none">' +
+
+    '<div class="sec-title">帮助</div>' +
+    '<div class="btn-row">' +
+      '<button data-act="openManual">操作说明书</button>' +
+      '<button data-act="obStart">新手引导</button>' +
+    '</div>' +
+
+    '<div class="sec-title">关于</div>' +
+    '<div class="hint">AI私人助理 v' + APP_VERSION + ' · 语音识别：DeepSeek ASR（约 ¥0.39/小时）；整理：' + esc(model) + '（每条几分钱）。</div>' +
+    '<div class="row" style="margin-top:8px"><button class="ghost-btn" data-act="checkUpdate">检查更新</button><span class="small">' + (S.upd ? '发现新版本 v' + esc(S.upd.version) : '当前 v' + APP_VERSION) + '</span></div>' +
+    '<button class="danger-text" data-act="clearAllAsk">清空全部数据</button>';
+  openSheet(html);
+}
+
+/* ============================== 操作说明书 ============================== */
+var MANUAL_HTML = '<h2>操作说明书</h2>' +
+  '<div class="hint">AI私人助理 v' + APP_VERSION + ' · 有不懂的先翻这里，点标题展开</div>' +
+
+  '<details class="man-sec" open><summary>一、它是干什么的</summary><div class="man-body">' +
+    '<p>把每天在外面谈的事、电话里说的事、脑子里想到的事，<b>对着手机说一段话</b>，它会：</p>' +
+    '<ol><li>语音转成文字（DeepSeek 语音识别）</li><li>自动拆成一条条<b>记录</b>和<b>待办</b>，对方自动建成<b>档案</b></li><li>待办填了日期时间，<b>到点手机响铃提醒</b>，还能一键加进手机日历</li></ol>' +
+    '<p>数据只存在这台手机本地；用的是你自己在 DeepSeek 申请的 API Key。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>二、第一次使用要做的三件事</summary><div class="man-body">' +
+    '<ol><li><b>填 DeepSeek API Key</b>：手机浏览器打开 platform.deepseek.com → 登录 → API keys → 创建 → 复制 sk- 开头的字符 → 设置里粘贴 → 点「测试连接」看到「连接正常」。</li>' +
+    '<li><b>允许麦克风</b>：首页第一次点朱红圆钮时系统会弹框，选「仅在使用该应用时允许」。设置里也能重新授权。</li>' +
+    '<li><b>允许通知 + 精确闹钟</b>：没有通知权限，到点不会响。设置 →「提醒」里能看到状态并一键开启。</li></ol>' +
+    '<p>这三步都有引导：设置 →「新手引导」可以重看。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>三、怎么记一条</summary><div class="man-body">' +
+    '<ol><li>首页点中间那个<b>朱红圆钮</b>，对着手机说；说完<b>再点一下</b>结束。</li>' +
+    '<li>等它「转文字 → AI 整理归档」，完成后会弹出「已归档」：哪些记录、哪些新待办、哪些没听清。</li>' +
+    '<li>不想说就打字：点「打字 / 粘贴」，输入或粘贴文字，点「整理归档」。</li>' +
+    '<li>在「档案」里点进某个对象，点「＋ 给他记一条」，这一条会直接归到该对象名下。</li>' +
+    '<li>录音超过 110 秒会自动分段转写再拼起来；单次最长时长可在设置里调。</li></ol>' +
+    '<p>整理结果不满意：在记录卡片上点开就能改对象、日期、方式、标题、要点，或删除。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>四、待办和到点闹钟</summary><div class="man-body">' +
+    '<ul><li>待办可以手动「＋ 加一条」，也会从语音里自动提出来。</li>' +
+    '<li><b>截止日期 + 提醒时间</b>：填了日期才会排闹钟；时间不填就用「默认提醒时间」（默认 09:00，可在设置里改）。</li>' +
+    '<li>到点手机会弹通知并响铃，点通知直接回到 App。</li>' +
+    '<li>勾选完成、改日期、删待办、清空数据，都会自动重排闹钟；<b>手机重启后也会自动重排</b>。</li>' +
+    '<li>逾期没做的会标红，排在「待办」页最上面。</li></ul>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>五、加进手机日历</summary><div class="man-body">' +
+    '<p>待办详情或记录详情里点「加进手机日历」，会跳到系统日历的新建日程界面，<b>点右上角「保存」才会写进日历</b>，不点保存等于取消。日历里到点会按系统日历自己的提醒方式响。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>六、档案、汇总和搜索</summary><div class="man-body">' +
+    '<p><b>档案</b>：按对象（机构 / 企业 / 个人 / 内部 / 其他）聚合。点进去看这个对象的全部记录和待办；右上角「编辑」可改名称、类别、对方职务、备注。</p>' +
+    '<p><b>汇总</b>：今日小结、本周小结自动生成，点「复制」直接粘给老板或发微信；下面可以搜所有记录（包括语音原文）。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>七、备份、恢复、换手机</summary><div class="man-body">' +
+    '<ul><li><b>存成文件</b>（推荐）：把全部记录存成 json 文件到手机「下载/AI私人助理」里，卸载 App 也不会被删。</li>' +
+    '<li><b>复制备份</b>：复制到剪贴板，粘到微信收藏或备忘录保存。</li>' +
+    '<li><b>从文件导入</b>：选中之前存的 json 文件，自动填进来，点「导入并覆盖」。</li>' +
+    '<li><b>粘贴 JSON 导入</b>：把复制的那段备份粘进来再导入。</li></ul>' +
+    '<p><b>注意：卸载 App 会清空 App 里的全部数据。</b>卸载、换手机前一定先「存成文件」。备份里不含 API Key，恢复后要重新填一次 Key。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>八、费用与隐私</summary><div class="man-body">' +
+    '<ul><li>语音识别按 DeepSeek 官方价约 <b>¥0.39/小时</b>；整理按 token 计费，每条几分钱；费用直接从你自己的 DeepSeek 账户扣。</li>' +
+    '<li>API Key、记录、档案、待办、待办里的原始转写，都只存在这台手机本地。</li>' +
+    '<li>只有点录音整理、测试连接、检查更新时才会联网。</li></ul>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>九、常见问题</summary><div class="man-body">' +
+    '<p><b>录不上音 / 点圆钮没反应</b>：设置里看麦克风权限；弹框选「允许」；之前点过「不再询问」的，去系统设置 → 应用 → AI私人助理 → 权限 → 麦克风 打开。</p>' +
+    '<p><b>到点没响</b>：① 设置 → 提醒，通知权限是否「已开启」；② 精确闹钟是否「正常」；③ 手机是否开了勿扰模式；④ 部分手机要关掉对 App 的「电池优化 / 冻结」。</p>' +
+    '<p><b>提示要卸载旧版本才能装新版本</b>：这是 0.2.0 及更早版本的历史遗留——那时每次构建用的签名不一致。0.3.0 起签名已固定，以后新版本直接覆盖安装，数据都保留。<b>从旧版升 0.3.0 这最后一次</b>：先在旧版里「存成文件」备份 → 卸载旧版 → 安装 0.3.0 → 设置里「从文件导入」→ 重新填 Key。</p>' +
+    '<p><b>Key 填了还提示无效</b>：检查是否漏字符或多了空格；确认账户有余额；点「测试连接」看具体报错。</p>' +
+    '<p><b>录音识别不准</b>：靠近嘴、环境别太吵；太口语的整段话模型会尽量整理，但听不清的会在「没听清 / 待确认」里标出来。</p>' +
+  '</div></details>' +
+
+  '<details class="man-sec"><summary>十、版本更新</summary><div class="man-body">' +
+    '<p>设置 → 关于 →「检查更新」；首页顶部出现「发现新版本」也可以直接点。下载完成在通知栏或「文件管理 → 下载」里点开安装。首次安装需允许浏览器 / 文件管理器「安装未知应用」。新版本签名固定，<b>直接覆盖安装，数据不会丢</b>。</p>' +
+  '</div></details>';
+function openManual(){ openSheet(MANUAL_HTML); }
+
+/* ============================== 新手引导（首次安装） ============================== */
+function logoImg(cls){
+  return '<img class="' + cls + '" src="' + esc(LOGO_SRC) + '" alt="AI私人助理">';
+}
+function wizDots(){
+  var d = '';
+  for(var i = 0; i < 5; i++) d += '<i class="' + (i === S.obStep ? 'on' : '') + '"></i>';
+  return '<div class="wiz-dots">' + d + '</div>';
+}
+function refreshObMic(){
+  var np = nativePlugin();
+  if(!np || !np.micStatus) return;
+  np.micStatus().then(function(st){
+    if(st && st.granted){ S.obMicOk = true; if(S.onboard && S.obStep === 2) renderWizard(); }
+  }).catch(function(){});
+}
+function renderWizard(){
+  var step = S.obStep, html = '';
+  var np = nativePlugin();
+  if(step === 0){
+    html = '<div class="wiz">' + logoImg('wiz-logo') +
+      '<div class="wiz-title">AI私人助理</div>' +
+      '<div class="wiz-sub">把每天谈的事说一遍，<br>自动归档，到点提醒。</div>' +
+      '<div class="wiz-list">' +
+        '<div class="wiz-item"><span class="wiz-num">一</span><div><div class="wiz-item-t">说一段话就归档</div><div class="wiz-item-d">自动转文字，拆成「记录」和「待办」，对象自动建档</div></div></div>' +
+        '<div class="wiz-item"><span class="wiz-num">二</span><div><div class="wiz-item-t">到点闹钟 + 手机日历</div><div class="wiz-item-d">填了日期的待办到点响铃，也能一键加进系统日历</div></div></div>' +
+        '<div class="wiz-item"><span class="wiz-num">三</span><div><div class="wiz-item-t">数据只在这台手机</div><div class="wiz-item-d">用自己的 DeepSeek Key，记录不上传任何别的服务器</div></div></div>' +
+      '</div>' + wizDots() +
+      '<div class="wiz-actions"><button class="primary" data-act="obNext">开始设置</button></div>' +
+      '<button class="wiz-skip" data-act="obSkip">跳过引导，直接进入</button>' +
+      '<div class="small" style="margin-top:6px">大约 1 分钟；以后可在「设置 → 新手引导」重看</div>' +
+      '</div>';
+  } else if(step === 1){
+    html = '<div class="wiz">' +
+      '<div class="wiz-h2">第 1 步 · 填 DeepSeek API Key</div>' +
+      '<div class="wiz-lead">语音转文字和整理归档都调用 DeepSeek，用你自己的 Key。Key 只存在这台手机里，不会写进代码，也不会进备份文件。</div>' +
+      '<div class="wiz-card">怎么拿 Key：手机浏览器打开 <b>platform.deepseek.com</b> → 登录 → 左侧「API keys」→「创建 API key」→ 复制 sk- 开头的那串 → 回来粘到下面。账户里要有余额（充 ¥10 能用很久）。</div>' +
+      '<label style="text-align:left">DeepSeek API Key</label>' +
+      '<div class="row"><input id="obKey" type="password" placeholder="sk-..." value="' + esc(S.settings.apiKey || '') + '" autocomplete="off" spellcheck="false" style="text-align:left"><button class="ghost-btn" data-act="obToggleKey">显示</button></div>' +
+      '<div class="ob-err" id="obErr"></div>' +
+      wizDots() +
+      '<div class="wiz-actions"><button class="ghost" data-act="obBack">上一步</button><button class="primary" data-act="obTestNext">测试并继续</button></div>' +
+      '<button class="wiz-skip" data-act="obNext">先跳过，稍后在设置里填</button>' +
+      '</div>';
+  } else if(step === 2){
+    var micOk = !!S.obMicOk;
+    html = '<div class="wiz">' +
+      '<div class="wiz-h2">第 2 步 · 允许使用麦克风</div>' +
+      '<div class="wiz-lead">首页那个朱红圆钮要靠麦克风收声。不授权就录不了音，只能打字。</div>' +
+      (micOk ? '<div class="ob-status ok">麦克风已放行，可以开始说了。</div>' :
+        '<div class="ob-status no">还没拿到麦克风权限。点下面按钮，在系统弹框里选「仅在使用该应用时允许」。</div>') +
+      '<div class="ob-err" id="obErr"></div>' +
+      wizDots() +
+      (micOk ?
+        '<div class="wiz-actions"><button class="ghost" data-act="obBack">上一步</button><button class="primary" data-act="obNext">下一步</button></div>' :
+        '<div class="wiz-actions"><button class="ghost" data-act="obBack">上一步</button><button class="primary" data-act="obAskMic">允许使用麦克风</button></div>' +
+        '<button class="wiz-skip" data-act="obNext">先跳过</button>' +
+        '<button class="wiz-skip" data-act="obOpenSettings" style="text-decoration:none">系统没弹框？去系统设置里打开</button>') +
+      '</div>';
+  } else if(step === 3){
+    var notifOk = !!(S.notif && S.notif.granted), exactOk = !(S.notif && S.notif.exact === false);
+    html = '<div class="wiz">' +
+      '<div class="wiz-h2">第 3 步 · 通知与闹钟</div>' +
+      '<div class="wiz-lead">待办到点要响铃，得允许通知、并放行精确闹钟。不开的话待办照样保存，只是到点不会提醒。</div>' +
+      '<div class="ob-status ' + (notifOk ? 'ok' : 'no') + '">通知权限：' + (notifOk ? '已开启' : '未开启') + '</div>' +
+      '<div class="ob-status ' + (exactOk ? 'ok' : 'no') + '" style="margin-top:8px">精确闹钟：' + (exactOk ? '正常' : '未放行（提醒可能晚几分钟）') + '</div>' +
+      ((notifOk && exactOk) ? '' :
+        '<div class="wiz-actions" style="margin-top:10px">' +
+          (notifOk ? '' : '<button class="ghost" data-act="obAskNotif">开启通知</button>') +
+          (exactOk ? '' : '<button class="ghost" data-act="obAskExact">放行精确闹钟</button>') +
+        '</div>') +
+      wizDots() +
+      '<div class="wiz-actions"><button class="ghost" data-act="obBack">上一步</button><button class="primary" data-act="obNext">下一步</button></div>' +
+      '<button class="wiz-skip" data-act="obNext">先跳过</button>' +
+      '</div>';
+  } else {
+    html = '<div class="wiz">' +
+      '<div class="wiz-h2">第 4 步 · 怎么用</div>' +
+      '<div class="wiz-list">' +
+        '<div class="wiz-item"><span class="wiz-num">1</span><div><div class="wiz-item-t">点首页朱红圆钮，开始说</div><div class="wiz-item-d">把今天见了谁、谈了什么、答应了什么说出来；说完再点一下结束</div></div></div>' +
+        '<div class="wiz-item"><span class="wiz-num">2</span><div><div class="wiz-item-t">AI 自动转文字、整理归档</div><div class="wiz-item-d">拆成一条条记录和待办，对象自动建档；听不准的会标出来</div></div></div>' +
+        '<div class="wiz-item"><span class="wiz-num">3</span><div><div class="wiz-item-t">待办填上日期，到点就响</div><div class="wiz-item-d">在「待办」页填截止日期和提醒时间；也能一键加进手机日历</div></div></div>' +
+        '<div class="wiz-item"><span class="wiz-num">4</span><div><div class="wiz-item-t">底部四个页签</div><div class="wiz-item-d">记（首页）/ 待办 / 档案（按对象看记录）/ 汇总（小结、搜索、备份）</div></div></div>' +
+      '</div>' +
+      '<div class="wiz-card">卸载、换手机前，先到「设置 → 存成文件」备份——文件存在手机「下载/AI私人助理」里，卸载 App 不会删。详细用法看「设置 → 操作说明书」。</div>' +
+      wizDots() +
+      '<div class="wiz-actions"><button class="ghost" data-act="obBack">上一步</button><button class="primary" data-act="obDone">开始使用</button></div>' +
+      '</div>';
+  }
+  openSheet(html, { bare: true });
+}
+function openWizard(step){
+  S.onboard = true; S.obStep = step || 0; S.obMicOk = false;
+  renderWizard();
+  refreshObMic();
+  refreshNotif();
+}
+function finishWizard(){
+  S.onboard = false; S.obStep = 0;
+  try{ localStorage.setItem(LS_ONBOARD, '1'); }catch(e){}
+  closeSheet(); render();
+  refreshNotif().then(function(){ syncAlarms(); });
+  toast('设置完成，点朱红圆钮开始说吧');
+}
+
+function openResultSheet(res){
+  var html = '<h2>已归档</h2><div class="hint">' + timeOf(new Date().toISOString()) + ' · 之后随时能在记录里修改</div>';
+  if(res.newEntities && res.newEntities.length) html += '<div class="banner">新建档案：' + esc(res.newEntities.join('、')) + '</div>';
+  if(res.items && res.items.length){
+    html += res.items.map(staticItemCard).join('');
+  } else {
+    html += '<div class="hint">这次没有生成记录。</div>';
+  }
+  if(res.tasks && res.tasks.length){
+    html += '<div class="sec-title">新增待办 · ' + res.tasks.length + '</div>' + res.tasks.map(staticTaskRow).join('');
+  }
+  if(res.unclear && res.unclear.length){
+    html += '<div class="banner warn">没听清 / 待确认：' + esc(res.unclear.join('；')) + '</div>';
+  }
+  html += '<div class="sheet-actions"><button class="primary" data-act="closeSheet">完成</button></div>';
+  openSheet(html);
+}
+function entityDatalist(){
+  return '<datalist id="entList">' + S.data.entities.map(function(e){ return '<option value="' + esc(e.name) + '">'; }).join('') + '</datalist>';
+}
+function openItemSheet(id){
+  var it = S.data.items.find(function(x){ return x.id === id; });
+  if(!it) return;
+  var html = '<h2>改记录</h2>' + entityDatalist() +
+    '<label>对象</label><input id="eEntity" list="entList" value="' + esc(it.entity) + '" placeholder="留空 = 未归类">' +
+    '<label>日期</label><input id="eDate" type="date" value="' + esc(it.date) + '">' +
+    '<label>方式</label><select id="eChannel">' + options(CHANNELS, it.channel) + '</select>' +
+    '<label>标题</label><input id="eTitle" value="' + esc(it.title) + '">' +
+    '<label>要点（一行一条）</label><textarea id="ePoints">' + esc((it.points || []).join('\n')) + '</textarea>' +
+    (it.raw ? '<label>语音原文</label><div class="confirm-box">' + esc(it.raw) + '</div>' : '') +
+    '<div class="sheet-actions"><button class="ghost" data-act="delItemAsk" data-id="' + it.id + '">删除</button><button class="primary" data-act="saveItem" data-id="' + it.id + '">保存</button></div>' +
+    '<div class="sheet-actions"><button class="ghost" data-act="itemToCal" data-id="' + it.id + '">把这天加进手机日历</button></div>';
+  openSheet(html);
+}
+function openTaskSheet(id, presetEntity){
+  var t = id ? S.data.tasks.find(function(x){ return x.id === id; }) : null;
+  var isNew = !t;
+  if(isNew) t = { title:'', owner: S.settings.defOwner || '我', due:'', entity: presetEntity || '', time:'' };
+  var html = '<h2>' + (isNew ? '新待办' : '改待办') + '</h2>' + entityDatalist() +
+    '<label>要做什么</label><input id="tTitle" value="' + esc(t.title) + '" placeholder="比如：把活动排期发秘书长">' +
+    '<label>谁来做（我 / 部门 / 别人）</label><input id="tOwner" value="' + esc(t.owner) + '" list="ownerList" placeholder="我"><datalist id="ownerList"><option value="我"><option value="制作部门"><option value="公司"></datalist>' +
+    '<label>截止日期（填了自动排闹钟）</label><input id="tDue" type="date" value="' + esc(t.due) + '">' +
+    '<label>提醒时间（可不填，默认当天 ' + defTime() + ' 响）</label>' +
+    '<div class="row"><input id="tTime" type="time" value="' + esc(t.time || '') + '"><button class="ghost-btn" data-act="clearTime">不设时间</button></div>' +
+    '<label>关联对象（可不填）</label><input id="tEntity" list="entList" value="' + esc(t.entity) + '">' +
+    (t.due ? '<div class="hint">到 ' + esc(cnDate(t.due) + ' ' + (t.time || defTime())) + ' 手机会响铃提醒；也可以顺手加进手机日历。</div>' : '') +
+    '<div class="sheet-actions">' + (isNew ? '' : '<button class="ghost" data-act="delTaskAsk" data-id="' + t.id + '">删除</button>') +
+    '<button class="primary" data-act="saveTask" data-id="' + (isNew ? '' : t.id) + '">保存</button></div>' +
+    (isNew ? '' : '<div class="sheet-actions"><button class="ghost" data-act="taskToCal" data-id="' + t.id + '">把这件待办加进手机日历</button></div>');
+  openSheet(html);
+}
+function openEntitySheet(id){
+  var e = S.data.entities.find(function(x){ return x.id === id; });
+  if(!e) return;
+  var html = '<h2>改档案</h2>' +
+    '<label>名称</label><input id="eName" value="' + esc(e.name) + '">' +
+    '<label>类别</label><select id="eKind">' + options(KINDS, e.kind) + '</select>' +
+    '<label>对方是谁（职务 / 姓名）</label><input id="eRole" value="' + esc(e.role || '') + '" placeholder="比如：秘书长">' +
+    '<label>备注（他要什么、背景、注意什么）</label><textarea id="eNote">' + esc(e.note || '') + '</textarea>' +
+    '<div class="sheet-actions"><button class="ghost" data-act="delEntityAsk" data-id="' + e.id + '">删除</button><button class="primary" data-act="saveEntity" data-id="' + e.id + '">保存</button></div>';
+  openSheet(html);
+}
+function askConfirm(text, act, id, label){
+  openSheet('<h2>确认</h2><div class="confirm-box">' + esc(text) + '</div>' +
+    '<div class="sheet-actions"><button class="ghost" data-act="closeSheet">算了</button><button class="primary" data-act="' + act + '" data-id="' + (id || '') + '">' + esc(label || '确定') + '</button></div>');
+}
+function openImportSheet(prefill){
+  openSheet('<h2>导入恢复</h2><div class="hint">选之前「存成文件」得到的 json 文件，或把「复制备份」得到的那段 JSON 粘在下面。导入会覆盖当前全部数据（API Key 保留不变）。</div>' +
+    '<input type="file" id="backupFile" accept=".json,application/json,text/plain" style="display:none">' +
+    '<div class="sheet-actions" style="margin-top:8px"><button class="ghost" data-act="pickBackupFile">从文件选择…</button></div>' +
+    '<textarea id="impText" placeholder="粘贴备份内容…" style="min-height:160px">' + esc(prefill || '') + '</textarea>' +
+    '<div class="sheet-actions"><button class="ghost" data-act="closeSheet">取消</button><button class="primary" data-act="doImport">导入并覆盖</button></div>');
+}
+
+/* ============================== 加入手机日历 ============================== */
+function ymdTimeMs(dateStr, timeStr, defTime){
+  var d = parseYmd(dateStr); if(!d) return 0;
+  var tm = /^\d{2}:\d{2}$/.test(timeStr || '') ? timeStr : (defTime || '09:00');
+  var p = tm.split(':');
+  d.setHours(Number(p[0]), Number(p[1]), 0, 0);
+  return d.getTime();
+}
+function addToCalendarJs(opts){
+  var np = nativePlugin();
+  if(!np || !np.addToCalendar){ toast('这个功能在手机 App 里才能用'); return; }
+  np.addToCalendar(opts).then(function(r){
+    if(r && r.ok) toast('已打开日历，点「保存」就进你的日历了');
+    else toast((r && r.msg) || '打不开手机日历');
+  }).catch(function(err){ toast('打不开手机日历：' + (err && err.message ? err.message : err)); });
+}
+
+/* ============================== 备份 ============================== */
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+  try{
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    var ok = document.execCommand('copy'); ta.remove(); return ok;
+  }catch(e){ return false; }
+}
+function backupJson(){
+  var st = S.settings;
+  return JSON.stringify({ app:'AI私人助理', version:2, exportedAt:new Date().toISOString(), data:S.data,
+    settings:{ model: st.model, defTime: st.defTime, maxRecSec: st.maxRecSec, autoExtract: st.autoExtract, defOwner: st.defOwner, bigText: st.bigText } }, null, 2);
+}
+async function exportCopy(){
+  var ok = await copyText(backupJson());
+  toast(ok ? '备份已复制，粘到微信收藏或备忘录存一份' : '复制失败，试试「存成文件」');
+}
+function downloadBackup(){
+  var name = 'AI私人助理-备份-' + today() + '.json';
+  var np = nativePlugin();
+  if(np && np.saveBackup){
+    np.saveBackup({ name: name, content: backupJson() }).then(function(r){
+      if(r && r.ok) toast('已存到手机「' + (r.path || '下载') + '」');
+      else toast('保存失败：' + ((r && r.msg) || '未知原因') + '，改用「复制备份」');
+    }).catch(function(err){
+      toast('保存失败：' + (err && err.message ? err.message : err) + '，改用「复制备份」');
+    });
+    return;
+  }
+  try{
+    var blob = new Blob([backupJson()], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('已发起保存，成功后会在「下载」里');
+  }catch(e){ toast('这个环境不能下载文件，用「复制备份」'); }
+}
+function doImport(){
+  var ta = document.getElementById('impText');
+  var raw = ta ? ta.value.trim() : '';
+  if(!raw){ toast('先把备份内容粘进来'); return; }
+  var obj = null;
+  try{ obj = JSON.parse(raw); }catch(e){ toast('这段不是有效的 JSON'); return; }
+  var d = (obj && obj.data) ? obj.data : obj;
+  if(!d || !Array.isArray(d.entities) || !Array.isArray(d.items) || !Array.isArray(d.tasks)){ toast('备份格式不对'); return; }
+  S.data = { entities: d.entities, items: d.items, tasks: d.tasks };
+  if(obj && obj.settings && typeof obj.settings === 'object'){
+    var ns = obj.settings;
+    if(ns.model) S.settings.model = ns.model;
+    if(/^\d{2}:\d{2}$/.test(ns.defTime || '')) S.settings.defTime = ns.defTime;
+    if(Number(ns.maxRecSec) >= 30) S.settings.maxRecSec = Number(ns.maxRecSec);
+    if(typeof ns.autoExtract === 'boolean') S.settings.autoExtract = ns.autoExtract;
+    if(ns.defOwner) S.settings.defOwner = ns.defOwner;
+    if(typeof ns.bigText === 'boolean') S.settings.bigText = ns.bigText;
+    saveSettings(); applyUiPrefs();
+  }
+  save(); closeSheet(); render();
+  toast('已恢复：' + S.data.entities.length + ' 个对象、' + S.data.items.length + ' 条记录、' + S.data.tasks.length + ' 条待办');
+}
+
+/* ============================== 事件 ============================== */
+document.addEventListener('input', function(e){
+  var t = e.target;
+  if(!t) return;
+  if(t.id === 'talk'){
+    S.draft = t.value;
+    var c = document.getElementById('talkCount');
+    if(c) c.textContent = t.value.length + ' 字';
+  } else if(t.id === 'pbSearch'){
+    S.pbSearch = t.value; renderFiles(document.getElementById('view'));
+    var inp = document.getElementById('pbSearch'); if(inp){ inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){} }
+  } else if(t.id === 'sumSearch'){
+    S.sumSearch = t.value; refreshSumList();
+  }
+});
+
+document.addEventListener('change', function(e){
+  var t = e.target;
+  if(t && t.id === 'backupFile' && t.files && t.files[0]){
+    var f = t.files[0];
+    if(f.size > 8 * 1024 * 1024){ toast('文件太大了，不像备份文件'); return; }
+    var fr = new FileReader();
+    fr.onload = function(){
+      var txt = String(fr.result || '');
+      var ta = document.getElementById('impText');
+      if(ta){ ta.value = txt; toast('文件已读入，核对后点「导入并覆盖」'); }
+      else { openImportSheet(txt); }
+    };
+    fr.onerror = function(){ toast('文件读取失败'); };
+    fr.readAsText(f);
+  }
+});
+
+document.addEventListener('click', function(e){
+  var mask = $('#sheetMask');
+  if(e.target === mask){ if(S.onboard) return; closeSheet(); return; }
+  var t = e.target.closest('[data-act]');
+  if(!t) return;
+  var act = t.getAttribute('data-act');
+  var id = t.getAttribute('data-id') || '';
+  if(act === 'tab'){ goTab(t.getAttribute('data-tab')); return; }
+  if(act === 'closeSheet'){ closeSheet(); return; }
+  if(act === 'mic'){
+    if(S.phase === 'rec') stopRec();
+    else if(S.phase === 'idle' && !recBusy){ recBusy = true; startRec().catch(function(){}).then(function(){ recBusy = false; }); }
+    return;
+  }
+  if(act === 'toggleText'){ S.draftOpen = !S.draftOpen; render(); if(S.draftOpen){ var ta = document.getElementById('talk'); if(ta) ta.focus(); } return; }
+  if(act === 'retryAsr'){ if(lastSegs){ runAsr(lastSegs); } return; }
+  if(act === 'extract'){ extractAndFile(S.ctxEntity); return; }
+  if(act === 'clearCtx'){ S.ctxEntity = ''; render(); return; }
+  if(act === 'openSettings'){ openSettings(); return; }
+  if(act === 'openItem'){ openItemSheet(id); return; }
+  if(act === 'openTask'){ openTaskSheet(id); return; }
+  if(act === 'openTaskNew'){ openTaskSheet('', t.getAttribute('data-entity') || ''); return; }
+  if(act === 'openEntity'){ S.entityId = id; render(); window.scrollTo(0, 0); return; }
+  if(act === 'backFiles'){ S.entityId = null; render(); return; }
+  if(act === 'editEntity'){ openEntitySheet(id); return; }
+  if(act === 'recordFor'){
+    S.ctxEntity = t.getAttribute('data-name') || '';
+    S.tab = 'home'; S.draftOpen = true; S.extractErr = ''; render(); window.scrollTo(0, 0);
+    var ta2 = document.getElementById('talk'); if(ta2) ta2.focus();
+    return;
+  }
+  if(act === 'taskFilter'){ S.taskFilter = t.getAttribute('data-f'); render(); return; }
+  if(act === 'pbKind'){ S.pbKind = t.getAttribute('data-k'); renderFiles(document.getElementById('view')); return; }
+  if(act === 'toggleDone'){ S.showDone = !S.showDone; render(); return; }
+
+  if(act === 'toggleTask'){
+    var tk = S.data.tasks.find(function(x){ return x.id === id; });
+    if(tk){
+      tk.done = !tk.done;
+      tk.doneDate = tk.done ? today() : '';
+      save(); render();
+      if(tk.done) toast('已完成：' + truncate(tk.title, 18));
+    }
+    return;
+  }
+
+  if(act === 'saveItem'){
+    var it = S.data.items.find(function(x){ return x.id === id; });
+    if(!it) return;
+    var name = (document.getElementById('eEntity').value || '').trim();
+    if(name && !findEntity(name)){
+      var ne = { id: uid(), name: name, kind: '其他', role: '', note: '' };
+      S.data.entities.push(ne);
+    } else if(name){
+      var fe = findEntity(name); if(fe) name = fe.name;
+    }
+    it.entity = name;
+    it.date = normDate(document.getElementById('eDate').value) || it.date;
+    it.channel = normChannel(document.getElementById('eChannel').value);
+    it.title = (document.getElementById('eTitle').value || '').trim().slice(0, 30) || it.title;
+    it.points = (document.getElementById('ePoints').value || '').split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+    save(); closeSheet(); render(); toast('已保存'); return;
+  }
+  if(act === 'delItemAsk'){ askConfirm('删掉这条记录？删了找不回来。', 'delItem', id, '删除'); return; }
+  if(act === 'delItem'){
+    S.data.items = S.data.items.filter(function(x){ return x.id !== id; });
+    save(); closeSheet(); render(); toast('已删除'); return;
+  }
+
+  if(act === 'saveTask'){
+    var title = (document.getElementById('tTitle').value || '').trim();
+    if(!title){ toast('写一下要做什么'); return; }
+    var owner = (document.getElementById('tOwner').value || '').trim() || '我';
+    var due = normDate(document.getElementById('tDue').value);
+    var tm = (document.getElementById('tTime').value || '').trim();
+    tm = /^\d{2}:\d{2}$/.test(tm) ? tm : '';
+    if(tm && !due){ toast('先填截止日期，才能设提醒时间'); return; }
+    var ent = (document.getElementById('tEntity').value || '').trim();
+    if(ent){ var ee = findEntity(ent); ent = ee ? ee.name : ''; }
+    if(id){
+      var tt = S.data.tasks.find(function(x){ return x.id === id; });
+      if(tt){ tt.title = title.slice(0, 60); tt.owner = owner; tt.due = due; tt.time = tm; tt.entity = ent; }
+    } else {
+      S.data.tasks.push({ id: uid(), title: title.slice(0, 60), owner: owner, due: due, time: tm, done: false, entity: ent, createdAt: new Date().toISOString() });
+    }
+    save();
+    if(due){ ensureNotif(); }
+    closeSheet(); render();
+    toast(due ? ('已保存 · ' + cnDate(due) + ' ' + (tm || defTime()) + ' 闹钟提醒') : '待办已保存');
+    return;
+  }
+  if(act === 'clearTime'){
+    var tmi = document.getElementById('tTime'); if(tmi) tmi.value = '';
+    return;
+  }
+  if(act === 'taskToCal'){
+    var ct = (document.getElementById('tTitle').value || '').trim();
+    var cd = normDate(document.getElementById('tDue').value);
+    if(!cd){ toast('先在「截止日期」里选个日期'); return; }
+    var ctm = (document.getElementById('tTime').value || '').trim();
+    var cbeg = ymdTimeMs(cd, ctm, defTime());
+    var cowner = (document.getElementById('tOwner').value || '').trim() || '我';
+    var cent = (document.getElementById('tEntity').value || '').trim();
+    addToCalendarJs({ title: (ct || '待办'), desc: '来源：AI私人助理 · ' + (cowner === '我' ? '我来做' : cowner + ' 负责') + (cent ? ' · ' + cent : ''), begin: cbeg, end: cbeg + 30 * 60000, allDay: false });
+    return;
+  }
+  if(act === 'itemToCal'){
+    var itc = S.data.items.find(function(x){ return x.id === id; });
+    if(!itc) return;
+    if(!normDate(itc.date)){ toast('这条记录没有日期'); return; }
+    var ibeg = ymdTimeMs(itc.date, '', defTime());
+    addToCalendarJs({ title: itc.title, desc: (itc.entity ? itc.entity + ' · ' : '') + (itc.points || []).join('\n'), begin: ibeg, end: ibeg + 30 * 60000, allDay: false });
+    return;
+  }
+  if(act === 'enableNotif'){
+    var npn = nativePlugin();
+    if(!npn || !npn.requestNotif) return;
+    npn.requestNotif().then(function(){
+      return refreshNotif();
+    }).then(function(st){
+      if(st && !st.granted){
+        toast('通知还是没开，去系统设置里把「允许通知」打开');
+        if(npn.openAppSettings) npn.openAppSettings().catch(function(){});
+      } else {
+        toast('通知已开，到点会响');
+      }
+      syncAlarms();
+      if(document.getElementById('inKey')) openSettings();
+    }).catch(function(){});
+    return;
+  }
+  if(act === 'allowExact'){
+    var npe = nativePlugin();
+    if(npe && npe.openExactAlarmSettings) npe.openExactAlarmSettings().catch(function(){});
+    return;
+  }
+  if(act === 'micAskAgain'){
+    var npm = nativePlugin();
+    if(!npm || !npm.requestMic) return;
+    npm.requestMic().then(function(r){
+      if(r && r.granted){ toast('麦克风已放行，点大按钮开始说'); closeSheet(); render(); }
+      else { var mel = document.getElementById('micHelpErr'); if(mel) mel.textContent = '刚才系统还是没给权限。如果已经点过「不再询问」，只能去系统设置里把「麦克风」打开。'; }
+    }).catch(function(){});
+    return;
+  }
+  if(act === 'micOpenSettings'){
+    var nps = nativePlugin();
+    if(nps && nps.openAppSettings) nps.openAppSettings().catch(function(){});
+    return;
+  }
+  if(act === 'delTaskAsk'){ askConfirm('删掉这条待办？', 'delTask', id, '删除'); return; }
+  if(act === 'delTask'){
+    S.data.tasks = S.data.tasks.filter(function(x){ return x.id !== id; });
+    save(); closeSheet(); render(); toast('已删除'); return;
+  }
+
+  if(act === 'saveEntity'){
+    var en = S.data.entities.find(function(x){ return x.id === id; });
+    if(!en) return;
+    var newName = (document.getElementById('eName').value || '').trim();
+    if(!newName){ toast('名称不能为空'); return; }
+    var clash = S.data.entities.find(function(x){ return x.id !== id && x.name === newName; });
+    if(clash){ toast('已经有同名对象了'); return; }
+    var old = en.name;
+    en.name = newName;
+    en.kind = normKind(document.getElementById('eKind').value);
+    en.role = (document.getElementById('eRole').value || '').trim();
+    en.note = (document.getElementById('eNote').value || '').trim();
+    if(old !== newName){
+      S.data.items.forEach(function(i){ if(i.entity === old) i.entity = newName; });
+      S.data.tasks.forEach(function(x){ if(x.entity === old) x.entity = newName; });
+    }
+    save(); closeSheet(); render(); toast('档案已保存'); return;
+  }
+  if(act === 'delEntityAsk'){ askConfirm('删掉这个档案？它名下的记录和待办会保留，但不再归到这个对象。', 'delEntity', id, '删除档案'); return; }
+  if(act === 'delEntity'){
+    var de = S.data.entities.find(function(x){ return x.id === id; });
+    if(de){
+      S.data.items.forEach(function(i){ if(i.entity === de.name) i.entity = ''; });
+      S.data.tasks.forEach(function(x){ if(x.entity === de.name) x.entity = ''; });
+      S.data.entities = S.data.entities.filter(function(x){ return x.id !== id; });
+    }
+    S.entityId = null; save(); closeSheet(); render(); toast('档案已删除'); return;
+  }
+
+  if(act === 'toggleKey'){
+    var ki = document.getElementById('inKey');
+    if(ki){ ki.type = ki.type === 'password' ? 'text' : 'password'; }
+    return;
+  }
+  if(act === 'saveSettings'){
+    var kv = (document.getElementById('inKey').value || '').trim();
+    var mvEl = document.getElementById('inModel');
+    if(mvEl && mvEl.value) S.settings.model = mvEl.value;
+    S.settings.apiKey = kv;
+    var dtEl = document.getElementById('inDefTime');
+    if(dtEl && /^\d{2}:\d{2}$/.test(dtEl.value || '')) S.settings.defTime = dtEl.value;
+    var mrEl = document.getElementById('inMaxRec');
+    if(mrEl) S.settings.maxRecSec = Number(mrEl.value) || 300;
+    var auEl = document.getElementById('inAuto');
+    if(auEl) S.settings.autoExtract = auEl.value !== '0';
+    var doEl = document.getElementById('inDefOwner');
+    if(doEl && doEl.value) S.settings.defOwner = doEl.value;
+    var bgEl = document.getElementById('inBig');
+    if(bgEl) S.settings.bigText = bgEl.value === '1';
+    saveSettings(); applyUiPrefs(); syncAlarms(); closeSheet(); render(); toast('设置已保存'); return;
+  }
+  if(act === 'testConn'){
+    var k2 = (document.getElementById('inKey').value || '').trim();
+    if(!k2){ toast('先填 Key'); return; }
+    var oldKey = S.settings.apiKey; S.settings.apiKey = k2;
+    t.disabled = true; var oldTxt = t.textContent; t.textContent = '测试中…';
+    callChat([{ role:'user', content:'只回复两个字：正常' }], { maxTokens: 8 })
+      .then(function(txt){ toast('连接正常：' + truncate(String(txt).trim(), 20)); })
+      .catch(function(err){ toast('连不上：' + errMsg(err)); })
+      .finally(function(){ S.settings.apiKey = oldKey; if(t){ t.disabled = false; t.textContent = oldTxt; } });
+    return;
+  }
+  if(act === 'openManual'){ openManual(); return; }
+  if(act === 'obStart'){ openWizard(0); return; }
+  if(act === 'obBack'){ if(S.obStep > 0){ S.obStep--; renderWizard(); if(S.obStep === 2) refreshObMic(); if(S.obStep === 3) refreshNotif().then(function(){ if(S.onboard) renderWizard(); }); } return; }
+  if(act === 'obNext'){
+    var okEl = document.getElementById('obKey');
+    if(okEl){ var okv = (okEl.value || '').trim(); if(okv){ S.settings.apiKey = okv; saveSettings(); } }
+    if(S.obStep < 4){ S.obStep++; renderWizard(); if(S.obStep === 2) refreshObMic(); if(S.obStep === 3) refreshNotif().then(function(){ if(S.onboard) renderWizard(); }); }
+    return;
+  }
+  if(act === 'obSkip'){ finishWizard(); return; }
+  if(act === 'obDone'){
+    var okEl2 = document.getElementById('obKey');
+    if(okEl2 && (okEl2.value || '').trim()){ S.settings.apiKey = (okEl2.value || '').trim(); saveSettings(); }
+    finishWizard(); return;
+  }
+  if(act === 'obToggleKey'){
+    var okEl3 = document.getElementById('obKey');
+    if(okEl3){ okEl3.type = okEl3.type === 'password' ? 'text' : 'password'; }
+    return;
+  }
+  if(act === 'obTestNext'){
+    var ok4 = document.getElementById('obKey');
+    var v4 = ok4 ? (ok4.value || '').trim() : '';
+    var err4 = document.getElementById('obErr');
+    if(!v4){ if(err4) err4.textContent = '先把 API Key 粘进来；没有的话点下面「先跳过，稍后在设置里填」。'; return; }
+    S.settings.apiKey = v4; saveSettings();
+    t.disabled = true; var old4 = t.textContent; t.textContent = '测试中…';
+    if(err4) err4.textContent = '';
+    callChat([{ role:'user', content:'只回复两个字：正常' }], { maxTokens: 8 })
+      .then(function(txt){
+        if(S.onboard && S.obStep === 1){ S.obStep = 2; renderWizard(); refreshObMic(); }
+        toast('连接正常：' + truncate(String(txt).trim(), 20));
+      })
+      .catch(function(err){
+        var e5 = document.getElementById('obErr');
+        if(e5) e5.textContent = '连不上：' + errMsg(err) + '（Key 已先保存，改好后可再点一次）';
+      })
+      .finally(function(){ if(t){ t.disabled = false; t.textContent = old4; } });
+    return;
+  }
+  if(act === 'obAskMic'){
+    var np5 = nativePlugin();
+    if(!np5 || !np5.requestMic){ S.obMicOk = true; renderWizard(); return; }
+    np5.requestMic().then(function(r){
+      if(r && r.granted){ S.obMicOk = true; renderWizard(); toast('麦克风已放行'); }
+      else { var e6 = document.getElementById('obErr'); if(e6) e6.textContent = '系统还是没给权限。如果之前点过「不再询问」，点下面「去系统设置里打开」把麦克风打开再回来。'; }
+    }).catch(function(){});
+    return;
+  }
+  if(act === 'obOpenSettings'){
+    var np6 = nativePlugin();
+    if(np6 && np6.openAppSettings) np6.openAppSettings().catch(function(){});
+    return;
+  }
+  if(act === 'obAskNotif'){
+    var np7 = nativePlugin();
+    if(!np7 || !np7.requestNotif) return;
+    np7.requestNotif().then(function(){ return refreshNotif(); }).then(function(){
+      if(S.onboard) renderWizard();
+    }).catch(function(){});
+    return;
+  }
+  if(act === 'obAskExact'){
+    var np8 = nativePlugin();
+    if(np8 && np8.openExactAlarmSettings) np8.openExactAlarmSettings().catch(function(){});
+    return;
+  }
+  if(act === 'pickBackupFile'){
+    var bf = document.querySelector('#sheet #backupFile');
+    if(bf){ bf.value = ''; bf.click(); }
+    return;
+  }
+  if(act === 'exportCopy'){ exportCopy(); return; }
+  if(act === 'downloadBackup'){ downloadBackup(); return; }
+  if(act === 'importOpen'){ openImportSheet(); return; }
+  if(act === 'doImport'){ doImport(); return; }
+  if(act === 'clearAllAsk'){ askConfirm('清空这台手机上的全部记录、档案和待办？不可恢复（除非之前备份过）。', 'clearAll', '', '清空'); return; }
+  if(act === 'clearAll'){
+    S.data = { entities: [], items: [], tasks: [] };
+    save(); closeSheet(); render(); toast('已清空'); return;
+  }
+  if(act === 'goUpdate'){
+    var u = S.upd; if(!u) return;
+    var oldWarn = (Number(APP_VERSION.split('.')[1] || 0) < 3) ?
+      '<div class="banner warn"><b>你现在装的是旧签名版本（0.2.0 或更早）。先别卸载！</b>先到「设置 → 存成文件」把数据存到手机「下载」里，再卸载旧版、安装新版，然后用「设置 → 从文件导入」恢复，最后重填一次 API Key。这是最后一次需要卸载，0.3.0 起所有新版本都能直接覆盖安装，数据不丢。</div>' : '';
+    openSheet('<h2>新版本 v' + esc(u.version) + '</h2><div class="hint">当前版本 v' + APP_VERSION + '。下载完成后在通知栏或「下载」里点开安装，直接覆盖即可，数据保留。</div>' +
+      oldWarn +
+      '<div class="sheet-actions"><button class="primary" data-act="openUpdUrl">打开下载</button></div>' +
+      '<label>如果打不开，复制下面地址到手机浏览器里打开</label><div class="confirm-box" style="word-break:break-all;font-size:12.5px">' + esc(u.url) + '</div>' +
+      '<div class="sheet-actions"><button class="ghost" data-act="copyUpdUrl">复制链接</button></div>');
+    return;
+  }
+  if(act === 'openUpdUrl'){ if(S.upd) window.open(S.upd.url, '_system'); return; }
+  if(act === 'copyUpdUrl'){ if(S.upd){ copyText(S.upd.url).then(function(ok){ toast(ok ? '链接已复制，去浏览器粘贴下载' : '复制失败'); }); } return; }
+  if(act === 'checkUpdate'){
+    t.disabled = true; var oldTxt2 = t.textContent; t.textContent = '检查中…';
+    checkUpdate(true).finally(function(){ if(t){ t.disabled = false; t.textContent = oldTxt2; } if(!document.getElementById('sheetMask').hidden){ /* refresh sheet hint */ var hint = document.querySelector('#sheet .row .small'); if(hint && S.upd){ hint.textContent = '发现新版本 v' + S.upd.version; } } });
+    return;
+  }
+  if(act === 'copySummary'){
+    var kind = t.getAttribute('data-kind');
+    copyText(summaryText(kind)).then(function(ok){ toast(ok ? '小结已复制，直接粘给老板 / 发微信' : '复制失败'); });
+    return;
+  }
+});
+
+/* ============================== 检查更新 ============================== */
+var REPO_LATEST = 'https://api.github.com/repos/manchuyi0319/pocket-assistant/releases/latest';
+function isNewer(a, b){
+  var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for(var i = 0; i < 3; i++){ var p = x[i] || 0, q = y[i] || 0; if(p > q) return true; if(p < q) return false; }
+  return false;
+}
+async function checkUpdate(manual){
+  try{
+    var r = await fetch(REPO_LATEST, { headers: { 'Accept': 'application/vnd.github+json' } });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    var j = await r.json();
+    var tag = String(j.tag_name || '').replace(/^v/i, '');
+    if(tag && isNewer(tag, APP_VERSION)){
+      var asset = (j.assets || []).find(function(a){ return /\.apk$/i.test(a.name || ''); });
+      S.upd = { version: tag, url: asset ? asset.browser_download_url : (j.html_url || ''), notes: String(j.body || '').slice(0, 120) };
+      render();
+      if(manual) toast('发现新版本 v' + tag + '，点页面顶部提示下载');
+    } else {
+      if(S.upd){ S.upd = null; render(); }
+      if(manual) toast('已是最新版本 v' + APP_VERSION);
+    }
+  }catch(e){
+    if(manual) toast('检查更新失败：' + errMsg(e));
+  }
+}
+
+/* ============================== 返回上一级（手机侧滑 / 返回键） ============================== */
+// 原生 MainActivity 在返回键时调用；处理了就返回 '1'，到顶了返回 ''（原生那边退出应用）
+function handleBack(){
+  if(S.onboard){ if(S.obStep > 0){ S.obStep--; renderWizard(); } return true; }
+  if(!$('#sheetMask').hidden){ closeSheet(); return true; }
+  if(S.phase === 'rec'){ stopRec(); return true; }
+  if(S.phase !== 'idle') return true;                       // 正在转写/整理，先别退出
+  if(S.tab === 'files' && S.entityId){ S.entityId = null; render(); return true; }
+  if(S.tab !== 'home'){ goTab('home'); return true; }
+  if(S.draftOpen){ S.draftOpen = false; render(); return true; }
+  return false;
+}
+window.__paBack = function(){
+  try{ return handleBack() ? '1' : ''; }catch(e){ return ''; }
+};
+
+/* ============================== 启动 ============================== */
+load();
+applyUiPrefs();
+try{ if(localStorage.getItem(LS_ONBOARD) !== '1'){ S.onboard = true; S.obStep = 0; } }catch(e){ S.onboard = true; S.obStep = 0; }
+if(LOGO_SRC.indexOf('data:') === 0){ var blEl = document.getElementById('brandLogo'); if(blEl) blEl.src = LOGO_SRC; }
+render();
+if(S.onboard) openWizard(0);
+setTimeout(function(){ checkUpdate(false); }, 900);
+(function initNative(){
+  var np = nativePlugin();
+  refreshNotif();
+  syncAlarms();
+  if(!np) return;
+  try{
+    if(np.addListener){
+      np.addListener('resumed', function(){
+        refreshNotif().then(function(){
+          syncAlarms();
+          if(S.onboard) renderWizard();
+          else if(document.getElementById('inKey')) openSettings();
+        });
+      });
+    }
+  }catch(e){}
+})();
+
+/* 测试钩子（不影响使用） */
+window.__PA__ = {
+  S: S, load: load, save: save, render: render, applyExtraction: applyExtraction, buildExtractMessages: buildExtractMessages,
+  parseJsonLoose: parseJsonLoose, encodeWav: encodeWav, downsample: downsample, summaryText: summaryText,
+  callChat: callChat, callASR: callASR, extractAndFile: extractAndFile, openSettings: openSettings,
+  openItemSheet: openItemSheet, openTaskSheet: openTaskSheet, openEntitySheet: openEntitySheet,
+  openResultSheet: openResultSheet, goTab: goTab, SEED: SEED, checkUpdate: checkUpdate, isNewer: isNewer,
+  alarmList: alarmList, reminderAt: reminderAt, hashId: hashId, wavToFloat: wavToFloat, ymdTimeMs: ymdTimeMs,
+  handleBack: handleBack, syncAlarms: syncAlarms, refreshNotif: refreshNotif, nativePlugin: nativePlugin,
+  closeSheet: closeSheet, openSheet: openSheet, openWizard: openWizard, finishWizard: finishWizard, renderWizard: renderWizard,
+  openManual: openManual, MANUAL_HTML: MANUAL_HTML, backupJson: backupJson, doImport: doImport, openImportSheet: openImportSheet,
+  downloadBackup: downloadBackup, defTime: defTime, maxRecSec: maxRecSec, applyUiPrefs: applyUiPrefs
+};
+})();
+</script>
+</body>
+</html>
