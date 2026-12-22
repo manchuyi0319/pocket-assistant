@@ -393,6 +393,16 @@ public class PaNativePlugin extends Plugin {
         }
     }
 
+    /* ====================== 页面要求退出应用（首页再返回） ====================== */
+
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        call.resolve();
+        try {
+            if (getActivity() != null) getActivity().finish();
+        } catch (Exception ignore) {}
+    }
+
     /* ====================== 回到前台通知 JS 刷新状态 ====================== */
 
     @Override
