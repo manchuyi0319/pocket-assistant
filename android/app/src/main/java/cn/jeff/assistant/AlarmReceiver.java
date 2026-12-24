@@ -32,11 +32,44 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (ctx == null || intent == null) return;
         int id = intent.getIntExtra("id", 0);
+        int nid = intent.getIntExtra("nid", id);
+        boolean daily = intent.getBooleanExtra("daily", false);
+        long at = intent.getLongExtra("at", 0L);
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
         if (title == null || title.isEmpty()) title = "该做待办了";
         if (body == null) body = "";
-        showNotification(ctx, id, title, body);
+        showNotification(ctx, nid, title, body);
+        // 逾期未完成的待办：响过之后排下一天同一时间，直到 App 那边勾完成（同步闹钟时会撤掉并把它从清单里删掉）
+        if (daily) {
+            long now = System.currentTimeMillis();
+            long next = (at > 0L ? at : now) + 24L * 60L * 60L * 1000L;
+            while (next <= now + 1000L) next += 24L * 60L * 60L * 1000L;
+            if (updatePrefsAt(ctx, id, next)) {
+                schedule(ctx, id, next, title, body, true, nid);
+            }
+        }
+    }
+
+    /** 把开机重排清单里这条闹钟的时间改到下一次；清单里已经没有它（任务已完成/改期）就返回 false。 */
+    private static boolean updatePrefsAt(Context ctx, int id, long nextAt) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try {
+            JSONArray arr = new JSONArray(sp.getString(KEY_LIST, "[]"));
+            boolean found = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null && o.optInt("id", 0) == id) {
+                    o.put("at", nextAt);
+                    found = true;
+                    break;
+                }
+            }
+            if (found) sp.edit().putString(KEY_LIST, arr.toString()).apply();
+            return found;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static void showNotification(Context ctx, int id, String title, String body) {
@@ -90,20 +123,31 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
     }
 
-    private static PendingIntent pending(Context ctx, int id, String title, String body) {
+    private static PendingIntent pending(Context ctx, int id, int nid, String title, String body, boolean daily, long at) {
         Intent it = new Intent(ctx, AlarmReceiver.class)
             .setAction(ACTION)
             .putExtra("id", id)
+            .putExtra("nid", nid)
+            .putExtra("daily", daily)
+            .putExtra("at", at)
             .putExtra("title", title == null ? "" : title)
             .putExtra("body", body == null ? "" : body);
         return PendingIntent.getBroadcast(ctx, id, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     public static void schedule(Context ctx, int id, long at, String title, String body) {
+        schedule(ctx, id, at, title, body, false, id);
+    }
+
+    /**
+     * @param daily  true = 逾期每日重复提醒：响过后自动续下一天
+     * @param notifyId 通知栏里用哪个 id（同一条待办的首次提醒和每日提醒共用一个通知位）
+     */
+    public static void schedule(Context ctx, int id, long at, String title, String body, boolean daily, int notifyId) {
         if (ctx == null || id == 0 || at <= 0) return;
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        PendingIntent pi = pending(ctx, id, title, body);
+        PendingIntent pi = pending(ctx, id, notifyId, title, body, daily, at);
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
         try {
             if (exact) {
@@ -159,7 +203,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 int id = o.optInt("id", 0);
                 long at = o.optLong("at", 0);
                 if (id == 0 || at <= now + 500) continue;
-                schedule(ctx, id, at, o.optString("title", ""), o.optString("body", ""));
+                schedule(ctx, id, at, o.optString("title", ""), o.optString("body", ""), o.optBoolean("daily", false), o.optInt("nid", id));
                 keep.put(o);
                 n++;
             }

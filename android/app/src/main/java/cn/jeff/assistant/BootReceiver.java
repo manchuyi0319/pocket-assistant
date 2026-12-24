@@ -24,7 +24,8 @@ public class BootReceiver extends BroadcastReceiver {
                 if (o == null) continue;
                 long at = o.optLong("at", 0);
                 if (at > now) {
-                    AlarmReceiver.schedule(ctx, o.optInt("id", 0), at, o.optString("title", ""), o.optString("body", ""));
+                    int id = o.optInt("id", 0);
+                    AlarmReceiver.schedule(ctx, id, at, o.optString("title", ""), o.optString("body", ""), o.optBoolean("daily", false), o.optInt("nid", id));
                 }
             }
         } catch (Exception ignore) {}

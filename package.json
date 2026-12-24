@@ -1,6 +1,6 @@
 {
   "name": "pocket-assistant",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "AI私人助理：说一段今天谈的事，自动转文字、自动归档到对象/待办，到点闹钟提醒并可加进手机日历（Android App）",
   "scripts": {
