@@ -126,3 +126,7 @@ tools/make_icons.py       从 LOGO 生成图标与启动图（纯标准库）
 capacitor.config.json     appId=cn.jeff.assistant，appName=AI私人助理
 .github/workflows/        build-apk.yml（构建+发布）
 ```
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE) 开源。
